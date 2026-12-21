@@ -193,6 +193,21 @@ window.addEventListener('offline', () => sync.run());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.run(); });
 render();
 sync.run();
+hideSplash();
+
+// หน้าโหลด: รอฟอนต์ (ไม่เกิน 1.5 วิ) และโชว์อย่างน้อยครึ่งวินาทีนับจากเปิดหน้า จะได้ไม่กะพริบ
+function hideSplash() {
+  const el = document.getElementById('splash');
+  if (!el) return;
+  const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+  const wait = new Promise((r) => setTimeout(r, Math.max(0, 500 - performance.now())));
+  const cap = new Promise((r) => setTimeout(r, 1500));
+  Promise.all([Promise.race([fonts, cap]), wait]).then(() => {
+    if (reducedMotion()) { el.remove(); return; }
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 320);
+  });
+}
 
 // ติดตั้งเป็นแอปบนหน้าจอโฮม และเปิดได้ตอนไม่มีเน็ต (เฉพาะตอนเปิดจากลิงก์หลัก)
 if ('serviceWorker' in navigator && !location.pathname.includes('/v2/')) {

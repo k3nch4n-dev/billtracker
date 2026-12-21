@@ -2,9 +2,9 @@
 // ไฟล์ของแอป: ลองโหลดจากเน็ตก่อน (ได้ของใหม่เสมอ) ถ้าไม่มีเน็ตค่อยใช้ของที่เก็บไว้
 // ฟอนต์: ใช้ของที่เก็บไว้ก่อน เพราะไม่ค่อยเปลี่ยน
 // ไม่เก็บอะไรที่คุยกับ GitHub API (ข้อมูลและ token)
-const CACHE = 'billtracker-v5';
+const CACHE = 'billtracker-v6';
 const CORE = [
-  './', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
+  './', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'v2/css/tokens.css', 'v2/css/base.css', 'v2/css/components.css',
   'v2/js/app.js', 'v2/js/store.js', 'v2/js/sync.js',
   'v2/js/logic/money.js', 'v2/js/logic/dates.js', 'v2/js/logic/priority.js', 'v2/js/logic/month.js',
