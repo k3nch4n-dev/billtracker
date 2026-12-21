@@ -12,14 +12,15 @@ function soonRow(s, groups, justPaid) {
   const ids = all.filter((i) => !i.paid).map((i) => i.id);
   const paidIds = all.filter((i) => i.paid).map((i) => i.id);
   const name = isGroup ? s.group : s.item.name;
-  const href = groupHref(isGroup ? s.group : s.item.group || 'ทั่วไป');
+  const href = isGroup ? groupHref(s.group) : '';
   const sub = s.paid ? html`<span>จ่ายแล้ววันนี้</span>`
     : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}<span>${s.items.length} รายการในกลุ่ม</span>`
     : s.item.carry ? html`<span class="tag late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(s.item, groups));
   const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : s.item.amount;
   const fresh = paidIds.some((id) => justPaid.has(id));
   const row = html`<div data-key="row" class="row ${s.paid ? 'is-paid' : ''} ${fresh ? 'just-paid' : ''}">
-      <a class="row-mid" href="${href}"><div class="row-name">${name}</div><div class="row-sub">${sub}</div></a>
+      ${isGroup ? html`<a class="row-mid" href="${href}"><span class="row-name">${name}</span><span class="row-sub">${sub}</span></a>`
+        : html`<button type="button" class="row-mid" data-action="edit" data-id="${s.item.id}" aria-label="แก้ไข ${name}"><span class="row-name">${name}</span><span class="row-sub">${sub}</span></button>`}
       <div class="row-amt">${baht(amount, { decimals: 0 })}</div>
       ${payButton(ids, paidIds, name, justPaid)}</div>`;
   return swipeRow((isGroup ? 'g:' : 'i:') + (isGroup ? s.group : s.item.id), ids, name, row);
@@ -59,11 +60,12 @@ export function render({ store, sync, justPaid = new Set() }) {
           <div class="bar"><i style="transform:scaleX(${(g.paidCount / g.items.length).toFixed(4)})"></i></div></div>
         <div class="row-amt">${g.remaining ? baht(g.remaining, { decimals: 0 }) : ''}</div>
         <span class="chev" aria-hidden="true">›</span></a>`)}</div>`
-    : html`<div class="list" data-key="groups-empty"><div class="empty">ยังไม่มีบิล</div></div>`}
-    <a class="quietlink" href="../">เพิ่มหรือแก้ไขบิล<span>ใช้แอปเดิม ›</span></a>`;
+    : html`<div class="list" data-key="groups-empty"><div class="empty">ยังไม่มีบิล กด "+ เพิ่มบิล" เพื่อเริ่ม</div></div>`}
+`;
 
   return html`<main class="screen" data-key="home">
     ${syncBanner(store, sync)}
     <div class="cols"><div>${summary}${soonList}</div><div>${groupList}</div></div>
+    <button type="button" class="fab" data-action="add">+ เพิ่มบิล</button>
   </main>`;
 }

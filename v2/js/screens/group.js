@@ -11,10 +11,10 @@ function subLine(i) {
   if (!i.paid && i.due) parts.push(dueTag(dueDays(i.due), i.due));
   if (i.note) parts.push(i.note);
   if (!parts.length) return '';
-  return html`<div class="row-sub">${parts.map((p) => (typeof p === 'string' ? html`<span>${p}</span>` : p))}</div>`;
+  return html`<span class="row-sub">${parts.map((p) => (typeof p === 'string' ? html`<span>${p}</span>` : p))}</span>`;
 }
 
-export function render({ store, justPaid = new Set() }, name) {
+export function render({ store, justPaid = new Set(), justAdded = new Set() }, name) {
   const { items, groups } = store.state;
   const list = items.filter((i) => groupName(i) === name);
   const meta = groups[name] || {};
@@ -33,13 +33,15 @@ export function render({ store, justPaid = new Set() }, name) {
       ${metaLine ? html`<div class="sum-lbl">${metaLine}</div>` : ''}
       <div class="amount-lg" data-count="${sum(unpaid)}">${baht(sum(unpaid))}</div>
       <div class="sum-lbl">ยังต้องจ่าย จากทั้งกลุ่ม ${baht(sum(list))}</div>
-      ${meta.isCard && (card.full || card.min) ? html`<div class="sum-foot"><span>ยอดเต็ม <b>${baht(card.full, { decimals: 0 })}</b></span><span>ขั้นต่ำ <b>${baht(card.min, { decimals: 0 })}</b></span></div>` : ''}
-      ${unpaid.length > 1 ? html`<div class="headbtns"><button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button></div>` : ''}
+      ${meta.isCard && (card.full || card.min) ? html`<div class="sum-foot">${card.full ? html`<span>ยอดเต็ม <b>${baht(card.full, { decimals: 0 })}</b></span>` : ''}${card.min ? html`<span>ขั้นต่ำ <b>${baht(card.min, { decimals: 0 })}</b></span>` : ''}</div>` : ''}
+      <div class="headbtns">${unpaid.length > 1 ? html`<button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button>` : ''}<button type="button" class="btn quiet" data-action="edit-group" data-group="${name}">ตั้งค่ากลุ่ม</button></div>
     </section>
-    <div class="sec">${list.length} รายการ<span>ปัดขวาหรือกด "จ่าย"</span></div>
-    <div class="list" data-key="items">${list.map((i) => swipeRow('i:' + i.id, i.paid ? [] : [i.id], i.name, html`<div data-key="row" class="row ${i.paid ? 'is-paid' : ''} ${justPaid.has(i.id) ? 'just-paid' : ''}">
-        <div class="row-mid"><div class="row-name">${i.name}</div>${subLine(i)}</div>
+    ${!meta.due ? html`<button type="button" class="hintrow" data-action="edit-group" data-group="${name}">ยังไม่ได้ตั้งวันครบกำหนดของกลุ่มนี้ <span>ตั้งวันที่</span></button>` : ''}
+    <div class="sec">${list.length} รายการ<span>แตะชื่อเพื่อแก้ ปัดขวาเพื่อจ่าย</span></div>
+    <div class="list" data-key="items">${list.map((i) => swipeRow('i:' + i.id, i.paid ? [] : [i.id], i.name, html`<div data-key="row" class="row ${i.paid ? 'is-paid' : ''} ${justPaid.has(i.id) ? 'just-paid' : ''} ${justAdded.has(i.id) ? 'just-paid is-new' : ''}">
+        <button type="button" class="row-mid" data-action="edit" data-id="${i.id}" aria-label="แก้ไข ${i.name}"><span class="row-name">${i.name}</span>${subLine(i)}</button>
         <div class="row-amt">${baht(i.amount)}</div>
         ${payButton(i.paid ? [] : [i.id], [i.id], i.name, justPaid)}</div>`))}</div>
+    <button type="button" class="fab" data-action="add" data-group="${name}">+ เพิ่มบิล</button>
   </main>`;
 }

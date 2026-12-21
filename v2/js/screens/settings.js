@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.0.0-preview.3';
+const VERSION = '2.0.0-preview.4';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -68,7 +68,7 @@ export function render({ store, sync }) {
     </div>
     <div class="sec">ข้อมูล</div>
     <div class="list">
-      <a class="row" href="../"><div class="row-mid"><div class="row-name">เปิดแอปเดิม</div><div class="row-sub">เพิ่ม แก้ไข สำรองข้อมูล ยังทำที่แอปเดิม</div></div><span class="chev">›</span></a>
+      <a class="row" href="../"><div class="row-mid"><div class="row-name">เปิดแอปเดิม</div><div class="row-sub">ตั้งค่าซิงก์ และสำรอง/กู้คืนข้อมูล ยังทำที่แอปเดิม</div></div><span class="chev">›</span></a>
     </div>
     <p class="sum-lbl" style="margin:12px 4px">เวอร์ชัน ${VERSION} · ก่อนเปิดครั้งแรกได้สำรองข้อมูลเดิมไว้ในเครื่องแล้ว</p>
   </main>`;

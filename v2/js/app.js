@@ -11,6 +11,7 @@ import { setPaid, restorePaid } from './logic/pay.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { monthLabel } from './logic/dates.js';
 import { baht, sum } from './logic/money.js';
+import { openItemForm, openGroupForm } from './screens/forms.js';
 import * as home from './screens/home.js';
 import * as group from './screens/group.js';
 import * as history from './screens/history.js';
@@ -49,9 +50,12 @@ function route() {
 let lastKey = null;
 // id ที่เพิ่งกดจ่าย: ใช้เล่นอนิเมชัน ✓ และไฮไลต์แถวครั้งเดียว
 const justPaid = new Set();
+const justAdded = new Set();
+const flash = (id) => { justAdded.add(id); render(); setTimeout(() => justAdded.delete(id), 900); };
+const formCtx = { store, flash };
 function render() {
   const r = route();
-  const ctx = { store, sync, justPaid };
+  const ctx = { store, sync, justPaid, justAdded };
   const tabs = html`<nav class="tabbar" aria-label="เมนูหลัก">${TABS.map((t) => html`
     <a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`)}</nav>`;
   const app = document.getElementById('app');
@@ -120,6 +124,9 @@ document.addEventListener('click', async (e) => {
   if (a === 'pay') pay(el.dataset.ids.split(','), true, el.dataset.name);
   if (a === 'unpay') pay(el.dataset.ids.split(','), false, el.dataset.name);
   if (a === 'close-month') askCloseMonth();
+  if (a === 'add') openItemForm(formCtx, { group: el.dataset.group });
+  if (a === 'edit') { const item = store.state.items.find((i) => i.id === el.dataset.id); if (item) openItemForm(formCtx, { item }); }
+  if (a === 'edit-group') openGroupForm(formCtx, el.dataset.group, (newName) => { location.hash = '#/group/' + encodeURIComponent(newName); });
   if (a === 'dismiss-banner') { localStorage.setItem(KEYS.bannerDismissed, el.dataset.text); render(); }
   if (a === 'theme') { localStorage.setItem(KEYS.theme, el.dataset.theme); applyTheme(el.dataset.theme); render(); }
   if (a === 'sync-now') { await sync.run(); if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย'); }
