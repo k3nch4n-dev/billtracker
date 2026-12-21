@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.0.0-preview.5';
+const VERSION = '2.0.0';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -73,7 +73,7 @@ export function render({ store, sync }) {
       <button type="button" class="row" data-action="backup-file"><div class="row-mid"><div class="row-name">บันทึกไฟล์สำรอง</div><div class="row-sub">ได้ไฟล์ .json เก็บไว้ใน Files หรือส่งเข้าแชต LINE ของตัวเอง</div></div></button>
       <button type="button" class="row" data-action="backup-copy"><div class="row-mid"><div class="row-name">คัดลอกข้อมูลสำรอง</div><div class="row-sub">ใช้เมื่อบันทึกไฟล์ไม่ได้ เช่นในเบราว์เซอร์ของ LINE</div></div></button>
       <button type="button" class="row" data-action="restore"><div class="row-mid"><div class="row-name">กู้คืนข้อมูล</div><div class="row-sub">จากไฟล์หรือข้อความสำรอง ใช้กับไฟล์จากแอปเดิมได้</div></div></button>
-      <a class="row" href="../"><div class="row-mid"><div class="row-name">เปิดแอปเดิม</div><div class="row-sub">ยังใช้ได้ตามปกติ ข้อมูลชุดเดียวกัน</div></div><span class="chev">›</span></a>
+      <a class="row" href="v1/"><div class="row-mid"><div class="row-name">เปิดแอปเดิม</div><div class="row-sub">อยู่ที่ /v1/ ใช้ข้อมูลชุดเดียวกัน</div></div><span class="chev">›</span></a>
     </div>
     <p class="sum-lbl" style="margin:12px 4px">เวอร์ชัน ${VERSION} · ก่อนเปิดครั้งแรกได้สำรองข้อมูลเดิมไว้ในเครื่องแล้ว</p>
   </main>`;
