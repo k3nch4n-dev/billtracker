@@ -9,7 +9,7 @@ export function enableSwipe(root, { onPay, onDelete }) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const wrap = e.target.closest('.swipe');
     // ปุ่มจ่ายกดได้ตามปกติ ส่วนชื่อบิล (ปุ่มแก้ไข) ใช้ปัดได้
-    if (!wrap || (!wrap.dataset.swipe && !wrap.dataset.del) || e.target.closest('.pay')) return;
+    if (!wrap || (!wrap.dataset.swipe && !wrap.dataset.del) || e.target.closest('.pay, .hxw')) return;
     st = { wrap, row: wrap.querySelector('.row'), x: e.clientX, y: e.clientY, dx: 0, dir: 0, id: e.pointerId };
   });
 

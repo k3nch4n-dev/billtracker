@@ -1,4 +1,5 @@
 import { html } from '../ui/dom.js';
+import { hx } from '../ui/haptics.js';
 import { progress } from '../logic/installment.js';
 import { cardAmounts } from '../logic/card.js';
 import { baht, sum } from '../logic/money.js';
@@ -37,7 +38,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
       <div class="amount-row"><div class="amount-lg" data-count="${sum(unpaid)}">${baht(sum(unpaid))}</div>${eyeButton()}</div>
       <div class="sum-lbl">ยังต้องจ่าย จากทั้งกลุ่ม ${baht(sum(list))}</div>
       ${meta.isCard ? html`<div class="sum-foot"><span>ยอดเต็ม${ca.fullEst ? ' (ประมาณ)' : ''} <b>${baht(ca.full, { decimals: 0 })}</b></span><span>ขั้นต่ำ${ca.minEst ? ' (ประมาณ)' : ''} <b>${baht(ca.min, { decimals: 0 })}</b></span></div>` : ''}
-      <div class="headbtns">${unpaid.length > 1 ? html`<button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button>` : ''}<button type="button" class="btn quiet" data-action="edit-group" data-group="${name}">ตั้งค่ากลุ่ม</button></div>
+      <div class="headbtns">${unpaid.length > 1 ? hx(html`<button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button>`, { cls: 'grow', key: 'payall' }) : ''}<button type="button" class="btn quiet" data-action="edit-group" data-group="${name}">ตั้งค่ากลุ่ม</button></div>
     </section>
     ${!meta.due ? html`<button type="button" class="hintrow" data-action="edit-group" data-group="${name}">ยังไม่ได้ตั้งวันครบกำหนดของกลุ่มนี้ <span>ตั้งวันที่</span></button>` : ''}
     <div class="sec">${list.length} รายการ<span>แตะชื่อเพื่อแก้ ปัดขวาจ่าย ปัดซ้ายลบ</span></div>

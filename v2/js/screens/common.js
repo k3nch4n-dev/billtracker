@@ -1,5 +1,6 @@
 import { html, raw } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
+import { hx } from '../ui/haptics.js';
 import { isMasked } from '../logic/money.js';
 import { dueText } from '../logic/dates.js';
 
@@ -18,9 +19,9 @@ const CHECK = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
  * justPaid: ชุด id ที่เพิ่งกดจ่าย ใช้เล่นอนิเมชันวาด ✓ ครั้งเดียว
  */
 export function payButton(ids, paidIds, name, justPaid = new Set()) {
-  if (ids.length) return html`<button type="button" class="pay" data-key="pay" data-action="pay" data-ids="${ids.join(',')}" data-name="${name}" aria-label="จ่าย ${name}">จ่าย</button>`;
+  if (ids.length) return hx(html`<button type="button" class="pay" data-key="btn" data-action="pay" data-ids="${ids.join(',')}" data-name="${name}" aria-label="จ่าย ${name}">จ่าย</button>`, { key: 'pay' });
   const fresh = paidIds.some((id) => justPaid.has(id));
-  return html`<button type="button" class="pay done ${fresh ? 'just-paid' : ''}" data-key="pay" data-action="unpay" data-ids="${paidIds.join(',')}" data-name="${name}" aria-label="จ่ายแล้ว แตะเพื่อยกเลิก ${name}">${CHECK}</button>`;
+  return hx(html`<button type="button" class="pay done ${fresh ? 'just-paid' : ''}" data-key="btn" data-action="unpay" data-ids="${paidIds.join(',')}" data-name="${name}" aria-label="จ่ายแล้ว แตะเพื่อยกเลิก ${name}">${CHECK}</button>`, { key: 'pay' });
 }
 
 /** แถวที่ปัดขวาเพื่อจ่าย และปัดซ้ายเพื่อลบ (ถ้าให้ delId) wrapper อยู่ตลอดเพื่อให้ DOM คงที่ระหว่างจ่าย/ยกเลิก */
