@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.0.0-preview.4';
+const VERSION = '2.0.0-preview.5';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -42,7 +42,7 @@ function statusLine(sync) {
     case 'syncing': return { title: 'กำลังซิงก์...', sub: '' };
     case 'error': return { title: 'ซิงก์ไม่สำเร็จ', sub: s.message };
     case 'conflict': return { title: 'ข้อมูลไม่ตรงกัน', sub: 'กด "ซิงก์ตอนนี้" เพื่อเลือกว่าจะใช้ของฝั่งไหน' };
-    case 'off': return { title: 'ยังไม่ได้ตั้งค่าซิงก์', sub: 'ตั้งค่าได้ที่แอปเดิม ช่วงถัดไปจะย้ายมาไว้ที่นี่' };
+    case 'off': return { title: 'ยังไม่ได้ตั้งค่าซิงก์', sub: 'ข้อมูลอยู่ในเครื่องนี้เครื่องเดียว และ LINE จะไม่ได้ยอดล่าสุด' };
     default: return { title: 'ยังไม่ได้ซิงก์รอบนี้', sub: '' };
   }
 }
@@ -55,12 +55,14 @@ export function render({ store, sync }) {
   return html`<main class="screen" data-key="settings">
     <h1 class="title">ตั้งค่า</h1>
     ${w ? html`<div class="notice ${['error', 'conflict'].includes(sync.status.state) ? 'error' : 'warn'}"><a>${w}</a></div>` : ''}
-    <section class="panel">
-      <div style="display:flex;gap:12px;align-items:center"><span class="dot ${sync.status.state}"></span>
-        <div style="flex:1"><b>${st.title === 'ซิงก์แล้ว' ? 'ซิงก์กับ GitHub แล้ว' : st.title}</b>${st.sub ? html`<div class="sum-lbl">${st.sub}</div>` : ''}</div></div>
-      ${x ? html`<div class="sum-lbl" style="margin-top:8px">repo ${x.owner}/${x.repo}</div>
+    <section class="panel" data-key="syncpanel">
+      <div class="syncstate"><span class="dot ${x ? sync.status.state : 'off'}"></span>
+        <div><b>${!x ? 'ยังไม่ได้ตั้งค่าซิงก์' : st.title === 'ซิงก์แล้ว' ? 'ซิงก์กับ GitHub แล้ว' : st.title}</b>${(x ? st.sub : statusLine({ status: { state: 'off' } }).sub) ? html`<div class="sum-lbl">${x ? st.sub : statusLine({ status: { state: 'off' } }).sub}</div>` : ''}</div></div>
+      ${x ? html`<div class="sum-lbl" style="margin-top:8px">repo ${x.owner}/${x.repo}${x.expires ? ` · token ใช้ได้ถึง ${new Date(x.expires + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>
       <div class="btnrow"><button type="button" class="btn quiet" data-action="sync-now" aria-busy="${sync.status.state === 'syncing'}">${sync.status.state === 'syncing' ? 'กำลังซิงก์...' : 'ซิงก์ตอนนี้'}</button>
-        <button type="button" class="btn quiet" data-action="force-pull">ดึงจาก GitHub มาทับ</button></div>` : ''}
+        <button type="button" class="btn quiet" data-action="sync-setup">แก้การตั้งค่า</button></div>
+      <button type="button" class="linkbtn" style="margin-top:10px" data-action="force-pull">ดึงข้อมูลจาก GitHub มาทับเครื่องนี้</button>`
+      : html`<div class="btnrow"><button type="button" class="btn primary" data-action="sync-setup">ตั้งค่าซิงก์</button></div>`}
     </section>
     <div class="sec">การแสดงผล</div>
     <div class="seg" role="group" aria-label="ธีม">
@@ -68,7 +70,10 @@ export function render({ store, sync }) {
     </div>
     <div class="sec">ข้อมูล</div>
     <div class="list">
-      <a class="row" href="../"><div class="row-mid"><div class="row-name">เปิดแอปเดิม</div><div class="row-sub">ตั้งค่าซิงก์ และสำรอง/กู้คืนข้อมูล ยังทำที่แอปเดิม</div></div><span class="chev">›</span></a>
+      <button type="button" class="row" data-action="backup-file"><div class="row-mid"><div class="row-name">บันทึกไฟล์สำรอง</div><div class="row-sub">ได้ไฟล์ .json เก็บไว้ใน Files หรือส่งเข้าแชต LINE ของตัวเอง</div></div></button>
+      <button type="button" class="row" data-action="backup-copy"><div class="row-mid"><div class="row-name">คัดลอกข้อมูลสำรอง</div><div class="row-sub">ใช้เมื่อบันทึกไฟล์ไม่ได้ เช่นในเบราว์เซอร์ของ LINE</div></div></button>
+      <button type="button" class="row" data-action="restore"><div class="row-mid"><div class="row-name">กู้คืนข้อมูล</div><div class="row-sub">จากไฟล์หรือข้อความสำรอง ใช้กับไฟล์จากแอปเดิมได้</div></div></button>
+      <a class="row" href="../"><div class="row-mid"><div class="row-name">เปิดแอปเดิม</div><div class="row-sub">ยังใช้ได้ตามปกติ ข้อมูลชุดเดียวกัน</div></div><span class="chev">›</span></a>
     </div>
     <p class="sum-lbl" style="margin:12px 4px">เวอร์ชัน ${VERSION} · ก่อนเปิดครั้งแรกได้สำรองข้อมูลเดิมไว้ในเครื่องแล้ว</p>
   </main>`;

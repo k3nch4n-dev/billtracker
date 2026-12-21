@@ -17,12 +17,12 @@ export function render({ store }) {
       ${bars.map((b) => html`<div class="${b.cur ? 'cur' : ''}"><i style="height:${Math.round((b.total / max) * 100)}px"></i>${b.label}</div>`)}
     </div></div>
     <div class="sec">รอบที่ปิดแล้ว<span>${history.length} เดือน</span></div>
-    ${history.length ? html`<div class="list">${[...history].reverse().map((h) => {
+    ${history.length ? html`<div class="list">${history.map((h, idx) => ({ h, idx })).reverse().map(({ h, idx }) => {
       const paid = (h.items || []).filter((i) => i.paid).length;
       const n = (h.items || []).length;
-      return html`<div class="row"><div class="row-mid"><div class="row-name">${h.label}</div>
+      return html`<button type="button" class="row" data-action="open-month" data-index="${idx}"><div class="row-mid"><div class="row-name">${h.label}</div>
         <div class="row-sub">${paid === n ? `จ่ายครบ ${paid}/${n}` : `จ่าย ${paid}/${n} · ค้าง ${n - paid} ยกไปเดือนถัดไป`}</div></div>
-        <div class="row-amt">${baht(h.total, { decimals: 0 })}</div></div>`;
+        <div class="row-amt">${baht(h.total, { decimals: 0 })}</div></button>`;
     })}</div>` : html`<div class="list"><div class="empty">ยังไม่มีประวัติ ปิดรอบเดือนครั้งแรกแล้วจะเริ่มเก็บให้</div></div>`}
   </main>`;
 }

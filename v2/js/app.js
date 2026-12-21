@@ -12,6 +12,7 @@ import { previewClose, closeMonth } from './logic/month.js';
 import { monthLabel } from './logic/dates.js';
 import { baht, sum } from './logic/money.js';
 import { openItemForm, openGroupForm } from './screens/forms.js';
+import { openSyncForm, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
 import * as home from './screens/home.js';
 import * as group from './screens/group.js';
 import * as history from './screens/history.js';
@@ -52,7 +53,7 @@ let lastKey = null;
 const justPaid = new Set();
 const justAdded = new Set();
 const flash = (id) => { justAdded.add(id); render(); setTimeout(() => justAdded.delete(id), 900); };
-const formCtx = { store, flash };
+const formCtx = { store, flash, sync };
 function render() {
   const r = route();
   const ctx = { store, sync, justPaid, justAdded };
@@ -126,7 +127,13 @@ document.addEventListener('click', async (e) => {
   if (a === 'close-month') askCloseMonth();
   if (a === 'add') openItemForm(formCtx, { group: el.dataset.group });
   if (a === 'edit') { const item = store.state.items.find((i) => i.id === el.dataset.id); if (item) openItemForm(formCtx, { item }); }
-  if (a === 'edit-group') openGroupForm(formCtx, el.dataset.group, (newName) => { location.hash = '#/group/' + encodeURIComponent(newName); });
+  if (a === 'edit-group') openGroupForm(formCtx, el.dataset.group, (newName) => { if (location.hash.startsWith('#/group/')) location.hash = '#/group/' + encodeURIComponent(newName); });
+  if (a === 'sync-setup') openSyncForm(formCtx);
+  if (a === 'backup-file') saveBackupFile(formCtx);
+  if (a === 'backup-copy') copyBackup(formCtx);
+  if (a === 'restore') openRestoreForm(formCtx);
+  if (a === 'edit-finance') openFinanceForm(formCtx);
+  if (a === 'open-month') openMonth(formCtx, Number(el.dataset.index));
   if (a === 'dismiss-banner') { localStorage.setItem(KEYS.bannerDismissed, el.dataset.text); render(); }
   if (a === 'theme') { localStorage.setItem(KEYS.theme, el.dataset.theme); applyTheme(el.dataset.theme); render(); }
   if (a === 'sync-now') { await sync.run(); if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย'); }
