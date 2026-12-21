@@ -31,10 +31,10 @@ export function decide({ local, remote, syncedAt, forcePull = false }) {
   return 'none';
 }
 
-const b64encode = (s) => btoa(unescape(encodeURIComponent(s)));
-const b64decode = (s) => decodeURIComponent(escape(atob(s)));
+export const b64encode = (s) => btoa(unescape(encodeURIComponent(s)));
+export const b64decode = (s) => decodeURIComponent(escape(atob(s)));
 
-function httpError(status, msg) {
+export function httpError(status, msg) {
   const text = status === 401 ? 'token ไม่ถูกต้องหรือหมดอายุ'
     : status === 403 ? 'token ไม่มีสิทธิ์เขียน repo นี้ หรือเรียกบ่อยเกินไป'
     : status === 404 ? 'ไม่พบ repository ตรวจชื่อผู้ใช้และชื่อ repo'

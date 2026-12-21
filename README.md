@@ -12,3 +12,9 @@ https://k3nch4n-dev.github.io/billtracker/
 - data.json: `{items, history, updatedAt}` เหมือนเดิม + `groups` (วันครบกำหนด/บัตรเครดิตของกลุ่ม) และ `finance`
 
 ทดสอบ: `node --test tests/*.test.mjs`
+
+## แจ้งเตือนในแอป (Web Push)
+
+- `v2/js/push.js` ปุ่มเปิด/ทดสอบ/ปิดแจ้งเตือนในหน้าตั้งค่า เขียนเครื่องที่เปิดไว้ลง `push-subscriptions.json` ใน repo ข้อมูล ด้วย token ซิงก์เดิม
+- `sw.js` รับแจ้งเตือนและพาไปหน้ากลุ่มเมื่อแตะ
+- iPhone ต้องเปิดจากไอคอนบนหน้าจอโฮม (iOS 16.4 ขึ้นไป) ตัวส่งอยู่ใน GitHub Actions ของ billtracker-data
