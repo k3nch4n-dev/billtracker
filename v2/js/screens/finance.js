@@ -1,5 +1,6 @@
 import { html } from '../ui/dom.js';
 import { baht, sum } from '../logic/money.js';
+import { eyeButton } from './common.js';
 
 export function render({ store }) {
   const { items, finance, groups } = store.state;
@@ -14,7 +15,7 @@ export function render({ store }) {
     <div class="cols"><div>
     <section class="panel" aria-labelledby="fin-q">
       <div class="sum-lbl" id="fin-q">เงินพอจ่ายบิลที่เหลือไหม</div>
-      ${cash ? html`<div class="amount-lg ${left >= 0 ? 'good' : 'bad'}">${left >= 0 ? `พอ เหลือ ${baht(left, { decimals: 0 })}` : `ขาด ${baht(-left, { decimals: 0 })}`}</div>
+      ${cash ? html`<div class="amount-row"><div class="amount-lg ${left >= 0 ? 'good' : 'bad'}">${left >= 0 ? `พอ เหลือ ${baht(left, { decimals: 0 })}` : `ขาด ${baht(-left, { decimals: 0 })}`}</div>${eyeButton()}</div>
       <dl class="figs">
         <div><dt>มีอยู่</dt><dd>${baht(cash, { decimals: 0 })}</dd></div>
         <div><dt>กันสำรอง</dt><dd>${baht(buffer, { decimals: 0 })}</dd></div>

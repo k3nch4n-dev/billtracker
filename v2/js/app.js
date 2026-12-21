@@ -10,7 +10,7 @@ import { morph, tweenCounts } from './ui/morph.js';
 import { setPaid, restorePaid } from './logic/pay.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { monthLabel } from './logic/dates.js';
-import { baht, sum } from './logic/money.js';
+import { baht, sum, setMasked, isMasked } from './logic/money.js';
 import { openItemForm, openGroupForm } from './screens/forms.js';
 import { openSyncForm, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
 import * as home from './screens/home.js';
@@ -22,6 +22,7 @@ import * as settings from './screens/settings.js';
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* ไม่รองรับ */ }
 
 const store = createStore(localStorage);
+setMasked(localStorage.getItem(KEYS.hideAmounts) === '1');
 applyTheme(localStorage.getItem(KEYS.theme) || 'auto');
 
 const sync = createSync(store, {
@@ -134,6 +135,13 @@ document.addEventListener('click', async (e) => {
   if (a === 'restore') openRestoreForm(formCtx);
   if (a === 'edit-finance') openFinanceForm(formCtx);
   if (a === 'open-month') openMonth(formCtx, Number(el.dataset.index));
+  if (a === 'toggle-amounts') {
+    setMasked(!isMasked());
+    localStorage.setItem(KEYS.hideAmounts, isMasked() ? '1' : '0');
+    render();
+    const btn = document.querySelector('[data-action=toggle-amounts]');
+    if (btn) btn.focus({ preventScroll: true });
+  }
   if (a === 'dismiss-banner') { localStorage.setItem(KEYS.bannerDismissed, el.dataset.text); render(); }
   if (a === 'theme') { localStorage.setItem(KEYS.theme, el.dataset.theme); applyTheme(el.dataset.theme); render(); }
   if (a === 'sync-now') { await sync.run(); if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย'); }

@@ -15,6 +15,7 @@ export const KEYS = {
   conflict: 'passbook_conflict_backup_v1',
   bannerDismissed: 'passbook_banner_dismissed_v1',
   theme: 'passbook_theme_v1',
+  hideAmounts: 'passbook_hide_amounts_v1',
 };
 
 const V1_KEYS = ['items', 'history', 'updated', 'finance', 'sync', 'lastGroup'];
