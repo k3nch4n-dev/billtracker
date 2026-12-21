@@ -1,0 +1,43 @@
+// ให้แอปเปิดได้ตอนไม่มีเน็ต
+// ไฟล์ของแอป: ลองโหลดจากเน็ตก่อน (ได้ของใหม่เสมอ) ถ้าไม่มีเน็ตค่อยใช้ของที่เก็บไว้
+// ฟอนต์: ใช้ของที่เก็บไว้ก่อน เพราะไม่ค่อยเปลี่ยน
+// ไม่เก็บอะไรที่คุยกับ GitHub API (ข้อมูลและ token)
+const CACHE = 'billtracker-v2';
+const CORE = [
+  './', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png',
+  'v2/css/tokens.css', 'v2/css/base.css', 'v2/css/components.css',
+  'v2/js/app.js', 'v2/js/store.js', 'v2/js/sync.js',
+  'v2/js/logic/money.js', 'v2/js/logic/dates.js', 'v2/js/logic/priority.js', 'v2/js/logic/month.js',
+  'v2/js/logic/pay.js', 'v2/js/logic/items.js', 'v2/js/logic/backup.js', 'v2/js/logic/installment.js', 'v2/js/logic/card.js',
+  'v2/js/ui/dom.js', 'v2/js/ui/toast.js', 'v2/js/ui/sheet.js', 'v2/js/ui/swipe.js', 'v2/js/ui/morph.js', 'v2/js/ui/icons.js',
+  'v2/js/screens/common.js', 'v2/js/screens/home.js', 'v2/js/screens/group.js', 'v2/js/screens/history.js',
+  'v2/js/screens/finance.js', 'v2/js/screens/settings.js', 'v2/js/screens/forms.js', 'v2/js/screens/more-forms.js',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(CORE.map((u) => c.add(u).catch(() => null)))));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.hostname === 'api.github.com') return;
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+      const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res;
+    })));
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  e.respondWith(fetch(req).then((res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    return res;
+  }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
+});

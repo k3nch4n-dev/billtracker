@@ -46,7 +46,7 @@ test('saveGroup: เปลี่ยนชื่อย้ายบิล วั�
   assert.equal(r.name, 'บัตร KTC');
   assert.deepEqual(s.items.filter((i) => i.group === 'บัตร KTC').map((i) => i.id), ['a', 'b']);
   assert.deepEqual(s.groups, { 'บัตร KTC': { due: 25, isCard: true } });
-  assert.deepEqual(s.finance.cards, { 'บัตร KTC': { full: 2000, min: 0 } });
+  assert.deepEqual(s.finance.cards, { 'บัตร KTC': { full: 2000 } });
 });
 
 test('saveGroup: ชื่อซ้ำ / ไม่ใช่บัตรแล้วลบยอดบัตร / ล้างวันครบกำหนด', () => {

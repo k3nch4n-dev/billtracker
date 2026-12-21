@@ -1,4 +1,5 @@
 // ปิดรอบเดือน (ฟังก์ชันล้วน ไม่แตะ localStorage)
+import { amountForTerm } from './installment.js';
 
 /** ดูก่อนว่าปิดรอบแล้วจะเกิดอะไรขึ้น ใช้แสดงใน sheet ยืนยัน */
 export function previewClose(items) {
@@ -29,6 +30,9 @@ export function closeMonth(items, history, label) {
     if (i.total) {
       i.current = (i.current || 0) + 1;
       if (i.current > i.total) { finished.push(i.name); continue; }
+      // มีแผนผ่อนที่คำนวณไว้: งวดสุดท้ายใช้ยอดงวดสุดท้าย
+      const next = amountForTerm(i.plan, i.current, i.total);
+      if (next != null) i.amount = next;
     }
     i.paid = false; i.carry = false;
     delete i.paidAt;

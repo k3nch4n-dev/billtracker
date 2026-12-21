@@ -9,6 +9,7 @@ import { enableSwipe } from './ui/swipe.js';
 import { morph, tweenCounts } from './ui/morph.js';
 import { setPaid, restorePaid } from './logic/pay.js';
 import { previewClose, closeMonth } from './logic/month.js';
+import { clearStatementAmounts } from './logic/card.js';
 import { monthLabel } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
 import { openItemForm, openGroupForm } from './screens/forms.js';
@@ -105,15 +106,16 @@ async function askCloseMonth() {
     actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ปิดรอบเดือน', style: 'primary' }],
   });
   if (ok !== 'yes') return;
-  const prev = { items: JSON.parse(JSON.stringify(items)), history: JSON.parse(JSON.stringify(history)) };
+  const prev = { items: JSON.parse(JSON.stringify(items)), history: JSON.parse(JSON.stringify(history)), finance: JSON.parse(JSON.stringify(store.state.finance)) };
   let finished = [];
   store.update((st) => {
     const r = closeMonth(st.items, st.history, label);
     st.items = r.items; st.history = r.history; finished = r.finished;
+    st.finance = clearStatementAmounts(st.finance);
   });
   toast(finished.length ? `ปิดรอบแล้ว ผ่อนจบ: ${finished.join(', ')}` : 'ปิดรอบเดือนแล้ว', {
     action: 'เลิกทำ', duration: UNDO_MS,
-    onAction: () => store.update((st) => { st.items = prev.items; st.history = prev.history; }),
+    onAction: () => store.update((st) => { st.items = prev.items; st.history = prev.history; st.finance = prev.finance; }),
   });
 }
 
@@ -159,6 +161,13 @@ document.addEventListener('click', async (e) => {
 });
 
 window.addEventListener('hashchange', render);
+window.addEventListener('online', () => sync.run());
+window.addEventListener('offline', () => sync.run());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.run(); });
 render();
 sync.run();
+
+// ติดตั้งเป็นแอปบนหน้าจอโฮม และเปิดได้ตอนไม่มีเน็ต (เฉพาะตอนเปิดจากลิงก์หลัก)
+if ('serviceWorker' in navigator && !location.pathname.includes('/v2/')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* ไม่เป็นไร แอปยังใช้ได้ปกติ */ });
+}

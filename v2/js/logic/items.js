@@ -15,6 +15,12 @@ export function parseItemForm(f) {
   if (current !== null && total !== null && current > total) errors.current = 'งวดปัจจุบันเกินจำนวนงวด';
   let due = intOrNull(f.due);
   if (due !== null && (due < 1 || due > 31)) errors.due = 'ใส่วันที่ 1 ถึง 31';
+  // แผนผ่อนจากตัวคำนวณ (ถ้าใช้)
+  let plan;
+  if (f.planPer) {
+    plan = { principal: Number(f.planPrincipal) || 0, type: f.planType || 'zero', rate: f.planType && f.planType !== 'zero' ? Number(f.planRate) || 0 : 0, per: Number(f.planPer), last: Number(f.planLast) || Number(f.planPer) };
+    if (total === null) errors.total = 'ใส่จำนวนงวดทั้งหมด';
+  }
   if (Object.keys(errors).length) return { errors };
   return {
     data: {
@@ -24,6 +30,7 @@ export function parseItemForm(f) {
       current, total, due,
       must: !!f.must,
       note: String(f.note || '').trim(),
+      ...(plan ? { plan } : f.planClear ? { plan: undefined } : {}),
     },
   };
 }
@@ -92,7 +99,11 @@ export function saveGroup(state, oldName, f) {
   meta.isCard = !!f.isCard;
   state.groups[name] = meta;
   state.finance.cards = state.finance.cards || {};
-  if (meta.isCard && (full !== null || min !== null)) state.finance.cards[name] = { ...(state.finance.cards[name] || {}), full: full || 0, min: min || 0 };
+  if (meta.isCard) {
+    // ว่างไว้ = ให้แอปประมาณเอง
+    const { full: _f, min: _m, ...rest } = state.finance.cards[name] || {};
+    state.finance.cards[name] = { ...rest, ...(full ? { full } : {}), ...(min ? { min } : {}) };
+  }
   else if (!meta.isCard) delete state.finance.cards[name];
   return { name };
 }

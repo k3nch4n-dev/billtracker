@@ -1,6 +1,7 @@
 import { html } from '../ui/dom.js';
 import { baht, sum } from '../logic/money.js';
 import { eyeButton } from './common.js';
+import { cardAmounts } from '../logic/card.js';
 
 export function render({ store }) {
   const { items, finance, groups } = store.state;
@@ -37,8 +38,8 @@ export function render({ store }) {
     </div>
     <h2 class="sec">ยอดบัตรรอบนี้<span>ยอดเต็ม / ขั้นต่ำ</span></h2>
     <div class="list">${cardNames.length ? cardNames.map((g) => {
-      const c = (finance.cards || {})[g] || {};
-      return html`<button type="button" class="kv" data-action="edit-group" data-group="${g}"><span>${g}</span><b>${c.full || c.min ? `${baht(c.full, { decimals: 0 })} / ${baht(c.min, { decimals: 0 })}` : 'ใส่ยอด'}</b></button>`;
+      const c = cardAmounts(store.state, g);
+      return html`<button type="button" class="kv" data-action="edit-group" data-group="${g}"><span>${g}${c.fullEst || c.minEst ? html`<small class="est">ประมาณจากบิลในกลุ่ม</small>` : ''}</span><b>${baht(c.full, { decimals: 0 })} / ${baht(c.min, { decimals: 0 })}</b></button>`;
     }) : html`<div class="empty">ยังไม่มีบัตรเครดิต ตั้งได้ที่ "ตั้งค่ากลุ่ม" ในหน้ากลุ่มนั้น</div>`}</div>
     </div></div>
   </main>`;
