@@ -1,6 +1,6 @@
 {
-  "name": "สมุดบัญชีบิล",
-  "short_name": "บิล",
+  "name": "BillTracker",
+  "short_name": "BillTracker",
   "lang": "th",
   "start_url": "./",
   "scope": "./",
