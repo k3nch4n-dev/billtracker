@@ -19,5 +19,11 @@ export const groupHref = (name) => '#/group/' + encodeURIComponent(name);
 
 /** แถบแจ้งว่าเวอร์ชันนี้ยังเป็นรุ่นทดสอบ */
 export function previewNotice() {
-  return html`<div class="notice info"><p>นี่คือเวอร์ชันใหม่ที่กำลังทดสอบ ตอนนี้ดูข้อมูลได้อย่างเดียว ถ้าจะแก้ไขบิลให้ใช้ <a href="../">แอปเดิม</a></p></div>`;
+  return html`<div class="notice info"><p>นี่คือเวอร์ชันใหม่ที่กำลังทดสอบ กดจ่ายและปิดรอบเดือนได้แล้ว ส่วนเพิ่มหรือแก้ไขบิลยังต้องใช้ <a href="../">แอปเดิม</a></p></div>`;
+}
+
+/** ปุ่ม "จ่าย" (ids ที่ยังไม่จ่าย) หรือ ✓ (กดเพื่อยกเลิกจ่าย) */
+export function payButton(ids, paidIds, name) {
+  if (ids.length) return html`<button type="button" class="pay" data-action="pay" data-ids="${ids.join(',')}" data-name="${name}" aria-label="จ่าย ${name}">จ่าย</button>`;
+  return html`<button type="button" class="pay done" data-action="unpay" data-ids="${paidIds.join(',')}" data-name="${name}" aria-label="ยกเลิกจ่าย ${name}">✓</button>`;
 }

@@ -5,6 +5,11 @@ import { ask } from './ui/sheet.js';
 import { toast } from './ui/toast.js';
 import { html, raw } from './ui/dom.js';
 import { ICONS } from './ui/icons.js';
+import { enableSwipe } from './ui/swipe.js';
+import { setPaid, restorePaid } from './logic/pay.js';
+import { previewClose, closeMonth } from './logic/month.js';
+import { monthLabel } from './logic/dates.js';
+import { baht, sum } from './logic/money.js';
 import * as home from './screens/home.js';
 import * as group from './screens/group.js';
 import * as history from './screens/history.js';
@@ -55,10 +60,58 @@ function applyTheme(v) {
   else document.documentElement.setAttribute('data-theme', v);
 }
 
+const UNDO_MS = 6000;
+
+function pay(ids, paid = true, name = '') {
+  let before = [];
+  store.update((st) => { before = setPaid(st.items, ids, paid); });
+  if (!before.length) return;
+  const n = before.length;
+  const label = n === 1 && !name ? '1 รายการ' : n === 1 ? `"${name}"` : `${name ? name + ' ' : ''}${n} รายการ`;
+  if (paid && navigator.vibrate) navigator.vibrate(10);
+  toast(paid ? `จ่าย ${label} แล้ว` : `ยกเลิกจ่าย ${label}`, {
+    action: 'เลิกทำ', duration: UNDO_MS,
+    onAction: () => store.update((st) => restorePaid(st.items, before)),
+  });
+}
+
+async function askCloseMonth() {
+  const { items, history } = store.state;
+  const p = previewClose(items);
+  const label = monthLabel();
+  const lines = [
+    `จ่ายแล้ว เริ่มใหม่เดือนหน้า ${p.reset} รายการ`,
+    p.carried ? `ยังไม่จ่าย ยกไปเดือนหน้า ${p.carried} รายการ (${baht(sum(items.filter((i) => !i.paid)), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
+    p.finishing.length ? `ผ่อนจบรอบนี้: ${p.finishing.join(', ')}` : '',
+    'ยอดเดือนนี้จะเก็บไว้ในประวัติ',
+  ].filter(Boolean);
+  const ok = await ask({
+    title: `ปิดรอบ${label}`,
+    body: lines.join('\n'),
+    actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ปิดรอบเดือน', style: 'primary' }],
+  });
+  if (ok !== 'yes') return;
+  const prev = { items: JSON.parse(JSON.stringify(items)), history: JSON.parse(JSON.stringify(history)) };
+  let finished = [];
+  store.update((st) => {
+    const r = closeMonth(st.items, st.history, label);
+    st.items = r.items; st.history = r.history; finished = r.finished;
+  });
+  toast(finished.length ? `ปิดรอบแล้ว ผ่อนจบ: ${finished.join(', ')}` : 'ปิดรอบเดือนแล้ว', {
+    action: 'เลิกทำ', duration: UNDO_MS,
+    onAction: () => store.update((st) => { st.items = prev.items; st.history = prev.history; }),
+  });
+}
+
+enableSwipe(document.getElementById('app'), (ids, name) => pay(ids, true, name));
+
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const a = el.dataset.action;
+  if (a === 'pay') pay(el.dataset.ids.split(','), true, el.dataset.name);
+  if (a === 'unpay') pay(el.dataset.ids.split(','), false, el.dataset.name);
+  if (a === 'close-month') askCloseMonth();
   if (a === 'dismiss-banner') { localStorage.setItem(KEYS.bannerDismissed, el.dataset.text); render(); }
   if (a === 'theme') { localStorage.setItem(KEYS.theme, el.dataset.theme); applyTheme(el.dataset.theme); render(); }
   if (a === 'sync-now') { await sync.run(); if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย'); }

@@ -1,8 +1,10 @@
 // sheet ด้านล่าง และ ask() ที่ใช้แทน confirm() ของเบราว์เซอร์
 import { html } from './dom.js';
+import { hide as hideToast } from './toast.js';
 
 /** เปิด sheet ด้วย HTML ที่ให้มา คืนฟังก์ชันปิด */
 export function openSheet(content, { onClose, label = '' } = {}) {
+  hideToast();
   const scrim = document.createElement('div');
   scrim.className = 'scrim';
   const sheet = document.createElement('div');

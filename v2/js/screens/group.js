@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { baht, sum } from '../logic/money.js';
 import { dueDays, effectiveDue, groupName } from '../logic/dates.js';
-import { dueTag } from './common.js';
+import { dueTag, payButton } from './common.js';
 
 function subLine(i) {
   const parts = [];
@@ -34,13 +34,15 @@ export function render({ store }, name) {
       <div class="sum-big" style="font-size:30px;margin-top:8px">${baht(sum(unpaid))}</div>
       <div class="sum-lbl">ยังต้องจ่าย จากทั้งกลุ่ม ${baht(sum(list))}</div>
       ${meta.isCard && (card.full || card.min) ? html`<div class="sum-foot" style="margin-top:10px"><span>ยอดเต็ม <b>${baht(card.full, { decimals: 0 })}</b></span><span>ขั้นต่ำ <b>${baht(card.min, { decimals: 0 })}</b></span></div>` : ''}
+      ${unpaid.length > 1 ? html`<div class="headbtns"><button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button></div>` : ''}
     </section>
-    <div class="sec">${list.length} รายการ</div>
-    <div class="list">${list.map((i) => html`
-      <div class="row ${i.paid ? 'is-paid' : ''}">
-        <div class="row-mid"><div class="row-name">${i.name}</div>
-          ${subLine(i)}</div>
+    <div class="sec">${list.length} รายการ<span>ปัดขวาหรือกด "จ่าย"</span></div>
+    <div class="list">${list.map((i) => {
+      const row = html`<div class="row ${i.paid ? 'is-paid' : ''}">
+        <div class="row-mid"><div class="row-name">${i.name}</div>${subLine(i)}</div>
         <div class="row-amt">${baht(i.amount)}</div>
-      </div>`)}</div>
+        ${payButton(i.paid ? [] : [i.id], [i.id], i.name)}</div>`;
+      return i.paid ? row : html`<div class="swipe" data-swipe="${i.id}" data-name="${i.name}"><div class="swipe-bg" aria-hidden="true">✓ จ่าย</div>${row}</div>`;
+    })}</div>
   </main>`;
 }
