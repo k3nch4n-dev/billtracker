@@ -77,6 +77,7 @@ export function createSync(store, { fetchImpl = (...a) => fetch(...a), askConfli
   async function run(opts = {}) {
     const x = store.getSyncConfig();
     if (!x) { set('off'); return; }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { set('offline'); return; }
     if (running) { again = true; return; }
     running = true;
     set('syncing');
@@ -107,7 +108,8 @@ export function createSync(store, { fetchImpl = (...a) => fetch(...a), askConfli
       }
       set('ok');
     } catch (e) {
-      set('error', e instanceof TypeError ? 'เชื่อมต่อไม่ได้ (ออฟไลน์อยู่หรือเปล่า?)' : e.message);
+      if (e instanceof TypeError && typeof navigator !== 'undefined' && navigator.onLine === false) set('offline');
+      else set('error', e instanceof TypeError ? 'เชื่อมต่อ GitHub ไม่ได้ ลองใหม่อีกครั้ง' : e.message);
       if (e.status === 409) setTimeout(() => run(), 2000);
     } finally {
       running = false;

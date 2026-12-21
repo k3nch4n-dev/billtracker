@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.0.2';
+const VERSION = '2.1.0';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -42,6 +42,7 @@ function statusLine(sync) {
     case 'syncing': return { title: 'กำลังซิงก์...', sub: '' };
     case 'error': return { title: 'ซิงก์ไม่สำเร็จ', sub: s.message };
     case 'conflict': return { title: 'ข้อมูลไม่ตรงกัน', sub: 'กด "ซิงก์ตอนนี้" เพื่อเลือกว่าจะใช้ของฝั่งไหน' };
+    case 'offline': return { title: 'ออฟไลน์', sub: 'แก้ไขได้ตามปกติ จะซิงก์ให้เองเมื่อกลับมาออนไลน์' };
     case 'off': return { title: 'ยังไม่ได้ตั้งค่าซิงก์', sub: 'ข้อมูลอยู่ในเครื่องนี้เครื่องเดียว และ LINE จะไม่ได้ยอดล่าสุด' };
     default: return { title: 'ยังไม่ได้ซิงก์รอบนี้', sub: '' };
   }

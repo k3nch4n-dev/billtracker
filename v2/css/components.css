@@ -134,6 +134,7 @@ a.row:active, .row:has(> a.row-mid:active) { background: var(--paper); }
 
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--soft); }
 .dot.ok { background: var(--paid-fill); }
+.dot.offline { background: var(--soft); }
 .dot.error, .dot.conflict { background: var(--late); }
 .dot.syncing { background: var(--soon); animation: pulse 1s ease-in-out infinite alternate; }
 @keyframes pulse { from { opacity: 1; } to { opacity: .3; } }
@@ -290,3 +291,17 @@ h2.sec { margin: 24px 4px 8px; }
 .eye:active { transform: scale(.9); background: var(--accent-soft); }
 .eye[aria-pressed="true"] { color: var(--accent); }
 @media (hover: hover) { .eye:hover { background: var(--accent-soft); color: var(--ink); } }
+
+/* ---------- ตัวคำนวณยอดผ่อน ---------- */
+.calc { margin: -4px 0 12px; }
+.calc > .linkbtn { margin: 0 0 4px -8px; }
+.calc-body { padding: 12px; border-radius: var(--r-md); background: var(--paper); animation: reveal 220ms var(--ease-out); }
+.calc-body .chips { gap: 6px; }
+.calc-out { margin: 4px 2px 0; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.calc-out:empty { display: none; }
+.calc-out.err { color: var(--late); font-weight: 400; }
+.calc .btnrow { margin-top: 10px; }
+.field input.filled { animation: fill-flash 700ms var(--ease-out); }
+@keyframes fill-flash { from { background: var(--accent-soft); } }
+@media (prefers-reduced-motion: reduce) { .calc-body, .field input.filled { animation: none; } }
+.kv small.est { display: block; font-size: 12px; color: var(--soft); }

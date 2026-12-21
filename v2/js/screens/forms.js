@@ -5,6 +5,10 @@ import { toast } from '../ui/toast.js';
 import { groupName } from '../logic/dates.js';
 import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup } from '../logic/items.js';
 import { KEYS } from '../store.js';
+import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
+import { cardAmounts } from '../logic/card.js';
+
+const num = (n) => Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const field = (id, label, input, hint = '') => html`
   <div class="field" data-field="${id}">
@@ -53,7 +57,7 @@ export function openItemForm(ctx, opts = {}) {
   const startGroup = src ? (src.group || '') : (opts.group || store.storage.getItem(KEYS.lastGroup) || groups[0] || '');
   const meta = (g) => store.state.groups[g || 'ทั่วไป'] || {};
   const dueHint = (g) => (meta(g).due ? `ว่างไว้ = ใช้วันที่ ${meta(g).due} ของกลุ่ม ${g}` : 'ว่างไว้ถ้าไม่มีวันครบกำหนด');
-  const hasMore = src && (src.total || src.current || src.due || src.note || src.must);
+  const hasMore = src && (src.total || src.current || src.due || src.note || src.must || src.plan);
   const title = editing ? 'แก้ไขบิล' : opts.copy ? 'ทำซ้ำบิล' : 'เพิ่มบิล';
 
   const { sheet, close } = openSheet(html`
@@ -76,12 +80,13 @@ export function openItemForm(ctx, opts = {}) {
         <p class="field-msg" data-group-hint>${meta(startGroup).due ? `ครบกำหนดวันที่ ${meta(startGroup).due} ตามกลุ่ม` : ''}</p>
       </div>
       <details class="more" ${hasMore ? html`open` : ''}>
-        <summary>รายละเอียดเพิ่มเติม<span>งวดผ่อน วันครบกำหนด โน้ต</span></summary>
+        <summary>รายละเอียดเพิ่มเติม<span>งวดผ่อน คำนวณยอดผ่อน วันครบกำหนด โน้ต</span></summary>
         <div class="more-body">
           <div class="split">
             ${field('current', 'งวดปัจจุบัน', html`<input id="f-current" name="current" inputmode="numeric" value="${src && src.current != null ? src.current : ''}">`)}
             ${field('total', 'งวดทั้งหมด', html`<input id="f-total" name="total" inputmode="numeric" value="${src && src.total != null ? src.total : ''}">`)}
           </div>
+          ${calcSection(src && src.plan)}
           ${field('due', 'ครบกำหนดวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${src && src.due ? src.due : ''}">`, dueHint(startGroup))}
           ${field('note', 'โน้ต', html`<input id="f-note" name="note" autocomplete="off" value="${src ? src.note || '' : ''}">`)}
           <label class="check"><input type="checkbox" name="must" ${src && src.must ? html`checked` : ''}> บิลจำเป็น เช่น น้ำ ไฟ ประกัน</label>
@@ -127,6 +132,7 @@ export function openItemForm(ctx, opts = {}) {
     }
   });
   newGroup.addEventListener('input', () => { groupInput.value = newGroup.value.trim(); groupHint.textContent = ''; });
+  wireCalc(form);
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -142,12 +148,95 @@ export function openItemForm(ctx, opts = {}) {
   });
 }
 
+/** ส่วนคำนวณยอดผ่อนจากยอดเต็ม อยู่ใต้ช่องงวด */
+function calcSection(plan) {
+  const p = plan || {};
+  const type = p.type || 'zero';
+  return html`<div class="calc" data-calc>
+    <button type="button" class="linkbtn" data-calc-open aria-expanded="${!!plan}" aria-controls="calc-body">${plan ? 'คำนวณจากยอดเต็มอยู่' : 'คำนวณยอดผ่อนจากยอดเต็ม'}</button>
+    <div class="calc-body" id="calc-body" ${plan ? '' : html`hidden`}>
+      ${field('planPrincipal', 'ยอดเต็ม (บาท)', html`<input id="f-planPrincipal" name="planPrincipal" inputmode="decimal" autocomplete="off" value="${p.principal || ''}">`)}
+      <div class="field">
+        <span class="label" id="l-plantype">แบบดอกเบี้ย</span>
+        <input type="hidden" name="planType" value="${type}">
+        <div class="chips" role="radiogroup" aria-labelledby="l-plantype">
+          ${Object.entries(PLAN_TYPES).map(([k, v]) => html`<button type="button" class="chip" role="radio" aria-checked="${k === type}" data-plan-type="${k}">${v}</button>`)}
+        </div>
+      </div>
+      <div ${type === 'zero' ? html`hidden` : ''} data-rate-box>
+        ${field('planRate', type === 'effective' ? 'อัตราดอกเบี้ย (% ต่อปี)' : 'อัตราดอกเบี้ย (% ต่อเดือน)', html`<input id="f-planRate" name="planRate" inputmode="decimal" autocomplete="off" value="${p.rate || ''}">`, 'ดูได้จากใบแจ้งหนี้หรือแอปธนาคาร')}
+      </div>
+      <input type="hidden" name="planPer" value="${p.per || ''}">
+      <input type="hidden" name="planLast" value="${p.last || ''}">
+      <input type="hidden" name="planClear" value="">
+      <p class="calc-out" data-calc-out aria-live="polite"></p>
+      <div class="btnrow"><button type="button" class="btn quiet" data-calc-use>ใช้ยอดนี้</button>${plan ? html`<button type="button" class="btn quiet" data-calc-clear>เลิกใช้การคำนวณ</button>` : ''}</div>
+    </div>
+  </div>`;
+}
+
+function wireCalc(form) {
+  const box = form.querySelector('[data-calc]');
+  if (!box) return;
+  const el = form.elements;
+  const body = box.querySelector('.calc-body');
+  const out = box.querySelector('[data-calc-out]');
+  const rateBox = box.querySelector('[data-rate-box]');
+  let last = null;
+  const recalc = () => {
+    const type = el.planType.value;
+    rateBox.hidden = type === 'zero';
+    const lbl = rateBox.querySelector('label');
+    if (lbl) lbl.textContent = type === 'effective' ? 'อัตราดอกเบี้ย (% ต่อปี)' : 'อัตราดอกเบี้ย (% ต่อเดือน)';
+    if (!el.planPrincipal.value && !el.total.value) { out.textContent = ''; last = null; return; }
+    const r = calcInstallment({ principal: String(el.planPrincipal.value).replace(/,/g, ''), months: el.total.value, type, rate: el.planRate.value });
+    last = r.error ? null : r;
+    out.classList.toggle('err', !!r.error);
+    out.textContent = r.error ? (r.error === 'ใส่จำนวนงวดก่อน' ? 'ใส่ "งวดทั้งหมด" ด้านบนก่อน' : r.error)
+      : `งวดละ ฿${num(r.per)}${r.last !== r.per ? ` งวดสุดท้าย ฿${num(r.last)}` : ''}${r.interest ? ` ดอกเบี้ยรวม ฿${num(r.interest)}` : ''} (ยอดประมาณ)`;
+  };
+  box.querySelector('[data-calc-open]').addEventListener('click', (e) => {
+    body.hidden = !body.hidden;
+    e.currentTarget.setAttribute('aria-expanded', String(!body.hidden));
+    if (!body.hidden) { recalc(); el.planPrincipal.focus(); }
+  });
+  box.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-plan-type]');
+    if (t) {
+      el.planType.value = t.dataset.planType;
+      for (const c of box.querySelectorAll('[data-plan-type]')) c.setAttribute('aria-checked', String(c === t));
+      recalc();
+      return;
+    }
+    if (e.target.closest('[data-calc-use]')) {
+      recalc();
+      if (!last) { showErrors(form, el.total.value ? { planPrincipal: out.textContent } : { total: 'ใส่จำนวนงวดทั้งหมด' }); return; }
+      el.planPer.value = last.per; el.planLast.value = last.last; el.planClear.value = '';
+      const cur = parseInt(el.current.value, 10) || 1;
+      if (!el.current.value) el.current.value = 1;
+      el.amount.value = amountForTerm(last, cur, parseInt(el.total.value, 10));
+      el.amount.classList.add('filled');
+      setTimeout(() => el.amount.classList.remove('filled'), 700);
+      out.textContent = `ใส่ยอด ฿${num(el.amount.value)} ให้แล้ว` + (last.last !== last.per && cur < parseInt(el.total.value, 10) ? ` งวดสุดท้ายจะเปลี่ยนเป็น ฿${num(last.last)} เองตอนปิดรอบ` : '');
+    }
+    if (e.target.closest('[data-calc-clear]')) {
+      el.planPer.value = ''; el.planLast.value = ''; el.planClear.value = '1';
+      body.hidden = true;
+      box.querySelector('[data-calc-open]').setAttribute('aria-expanded', 'false');
+      box.querySelector('[data-calc-open]').textContent = 'คำนวณยอดผ่อนจากยอดเต็ม';
+    }
+  });
+  for (const n of ['planPrincipal', 'planRate', 'total']) el[n].addEventListener('input', recalc);
+  if (!body.hidden) recalc();
+}
+
 /** ตั้งค่ากลุ่ม: ชื่อ วันครบกำหนด บัตรเครดิต ยอดบัตรรอบนี้ */
 export function openGroupForm(ctx, name, onRenamed) {
   const { store } = ctx;
   const meta = store.state.groups[name] || {};
   const card = (store.state.finance.cards || {})[name] || {};
   const count = store.state.items.filter((i) => groupName(i) === name).length;
+  const est = cardAmounts(store.state, name);
   const { sheet, close } = openSheet(html`
     <form class="form" novalidate>
       <h2>ตั้งค่ากลุ่ม</h2>
@@ -155,13 +244,14 @@ export function openGroupForm(ctx, name, onRenamed) {
       ${field('due', 'ครบกำหนดทุกวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${meta.due || ''}">`, 'บิลในกลุ่มที่ไม่ได้ตั้งวันเอง จะใช้วันนี้')}
       <label class="check"><input type="checkbox" name="isCard" ${meta.isCard ? html`checked` : ''}> กลุ่มนี้เป็นบัตรเครดิต (เปิดตัวช่วยจ่ายบัตร)</label>
       <div class="split card-only" ${meta.isCard ? '' : html`hidden`}>
-        ${field('full', 'ยอดเต็มรอบนี้', html`<input id="f-full" name="full" inputmode="decimal" value="${card.full || ''}">`)}
-        ${field('min', 'ขั้นต่ำ', html`<input id="f-min" name="min" inputmode="decimal" value="${card.min || ''}">`)}
+        ${field('full', 'ยอดเต็มรอบนี้', html`<input id="f-full" name="full" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estFull)}" value="${card.full || ''}">`)}
+        ${field('min', 'ขั้นต่ำ', html`<input id="f-min" name="min" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estMin)}" value="${card.min || ''}">`)}
       </div>
+      <p class="field-msg card-only" ${meta.isCard ? '' : html`hidden`}>ว่างไว้ แอปจะประมาณให้: ยอดเต็มจากบิลในกลุ่มนี้ ขั้นต่ำ 8% ใส่ตัวเลขจากใบแจ้งหนี้เมื่อได้ แล้วจะล้างตอนปิดรอบ</p>
       <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>
     </form>`, { label: 'ตั้งค่ากลุ่ม' });
   const form = sheet.querySelector('form');
-  form.elements.isCard.addEventListener('change', (e) => { form.querySelector('.card-only').hidden = !e.target.checked; });
+  form.elements.isCard.addEventListener('change', (e) => { for (const x of form.querySelectorAll('.card-only')) x.hidden = !e.target.checked; });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     let result;
