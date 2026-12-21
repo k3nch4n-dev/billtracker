@@ -15,7 +15,7 @@ export function render({ store }) {
     <section class="panel">
       <div class="sum-lbl">เงินพอจ่ายบิลที่เหลือไหม</div>
       ${cash ? html`<div class="amount-lg ${left >= 0 ? 'good' : 'bad'}">${left >= 0 ? `พอ เหลือ ${baht(left, { decimals: 0 })}` : `ขาด ${baht(-left, { decimals: 0 })}`}</div>`
-        : html`<div class="amount-lg">ยังไม่ได้ใส่เงินที่มีตอนนี้</div>`}
+        : html`<div class="amount-lg">ยังไม่ได้ใส่เงินที่มีตอนนี้</div><button type="button" class="btn primary" style="margin-top:12px" data-action="edit-finance">ใส่ตัวเลขการเงิน</button>`}
       <div class="sum-foot"><span>มีอยู่ <b>${baht(cash, { decimals: 0 })}</b></span><span>สำรอง <b>${baht(buffer, { decimals: 0 })}</b></span><span>ต้องจ่าย <b>${baht(remaining, { decimals: 0 })}</b></span></div>
     </section>
     ${ratio !== null ? html`<section class="panel">
@@ -23,16 +23,16 @@ export function render({ store }) {
       <div class="meter"><i class="${ratio <= 40 ? 'ok' : ratio <= 50 ? '' : 'high'}" style="width:${Math.min(ratio, 100)}%"></i><u></u></div>
       <div class="sum-lbl">เส้นดำคือ 40% ที่มักใช้เป็นเกณฑ์</div></section>` : ''}
     </div><div>
-    <div class="sec">ตัวเลขของฉัน</div>
+    <div class="sec">ตัวเลขของฉัน<span>แตะเพื่อแก้</span></div>
     <div class="list">
-      <div class="kv"><span>เงินที่มีตอนนี้</span><b>${baht(cash, { decimals: 0 })}</b></div>
-      <div class="kv"><span>เงินสำรองที่อยากเหลือไว้</span><b>${baht(buffer, { decimals: 0 })}</b></div>
-      <div class="kv"><span>รายได้ต่อเดือน</span><b>${income ? baht(income, { decimals: 0 }) : '-'}</b></div>
+      <button type="button" class="kv" data-action="edit-finance"><span>เงินที่มีตอนนี้</span><b>${baht(cash, { decimals: 0 })}</b></button>
+      <button type="button" class="kv" data-action="edit-finance"><span>เงินสำรองที่อยากเหลือไว้</span><b>${baht(buffer, { decimals: 0 })}</b></button>
+      <button type="button" class="kv" data-action="edit-finance"><span>รายได้ต่อเดือน</span><b>${income ? baht(income, { decimals: 0 }) : '-'}</b></button>
     </div>
     <div class="sec">ยอดบัตรรอบนี้<span>ยอดเต็ม / ขั้นต่ำ</span></div>
     <div class="list">${cardNames.length ? cardNames.map((g) => {
-      const c = finance.cards[g] || {};
-      return html`<div class="kv"><span>${g}</span><b>${c.full || c.min ? `${baht(c.full, { decimals: 0 })} / ${baht(c.min, { decimals: 0 })}` : '-'}</b></div>`;
+      const c = (finance.cards || {})[g] || {};
+      return html`<button type="button" class="kv" data-action="edit-group" data-group="${g}"><span>${g}</span><b>${c.full || c.min ? `${baht(c.full, { decimals: 0 })} / ${baht(c.min, { decimals: 0 })}` : 'ใส่ยอด'}</b></button>`;
     }) : html`<div class="empty">ยังไม่มีกลุ่มที่ตั้งว่าเป็นบัตรเครดิต</div>`}</div>
     </div></div>
   </main>`;

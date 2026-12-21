@@ -1,0 +1,152 @@
+// sheet ของหน้าตั้งค่า การเงิน และประวัติ
+import { html } from '../ui/dom.js';
+import { openSheet, ask } from '../ui/sheet.js';
+import { toast } from '../ui/toast.js';
+import { baht } from '../logic/money.js';
+import { makeBackup, parseBackup, describeBackup, backupFileName } from '../logic/backup.js';
+import { field, readForm, showErrors } from './forms.js';
+
+/* ---------- ตั้งค่าซิงก์ ---------- */
+export function openSyncForm(ctx) {
+  const { store, sync } = ctx;
+  const cur = store.getSyncConfig() || JSON.parse(store.storage.getItem('gh_sync_cfg_v1') || 'null') || {};
+  const { sheet, close } = openSheet(html`
+    <form class="form" novalidate>
+      <h2>ซิงก์กับ GitHub</h2>
+      <p>ข้อมูลจะเก็บเป็นไฟล์ data.json ใน repo ส่วนตัว LINE จะอ่านยอดจากไฟล์นี้ token เก็บในเครื่องนี้เท่านั้น</p>
+      ${field('owner', 'ชื่อผู้ใช้ GitHub', html`<input id="f-owner" name="owner" autocomplete="off" autocapitalize="off" value="${cur.owner || ''}" placeholder="เช่น k3nch4n-dev">`)}
+      ${field('repo', 'ชื่อ repository', html`<input id="f-repo" name="repo" autocomplete="off" autocapitalize="off" value="${cur.repo || ''}" placeholder="เช่น billtracker-data">`)}
+      ${field('token', 'Personal Access Token', html`<input id="f-token" name="token" type="password" autocomplete="off" placeholder="${cur.token ? 'ว่างไว้ = ใช้ token เดิม' : 'github_pat_...'}">`, cur.token ? 'มี token อยู่แล้ว ใส่ใหม่เฉพาะตอนต่ออายุ' : '')}
+      ${field('expires', 'token หมดอายุวันที่ (ถ้ามี)', html`<input id="f-expires" name="expires" type="date" value="${cur.expires || ''}">`, 'จะเตือนล่วงหน้า 7 วัน')}
+      <div class="btnrow"><button type="submit" class="btn primary">บันทึกและซิงก์</button></div>
+    </form>`, { label: 'ซิงก์กับ GitHub' });
+  const form = sheet.querySelector('form');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = readForm(form);
+    const cfg = { owner: v.owner.trim(), repo: v.repo.trim(), token: v.token.trim() || cur.token || '', expires: v.expires || '' };
+    const errors = {};
+    if (!cfg.owner) errors.owner = 'ใส่ชื่อผู้ใช้ GitHub';
+    if (!cfg.repo) errors.repo = 'ใส่ชื่อ repository';
+    if (!cfg.token) errors.token = 'ใส่ token';
+    if (Object.keys(errors).length) { showErrors(form, errors); return; }
+    const btn = form.querySelector('[type=submit]');
+    btn.setAttribute('aria-busy', 'true'); btn.disabled = true; btn.textContent = 'กำลังซิงก์...';
+    store.setSyncConfig(cfg);
+    await sync.run();
+    btn.removeAttribute('aria-busy'); btn.disabled = false; btn.textContent = 'บันทึกและซิงก์';
+    if (sync.status.state === 'ok') { close(); toast('ซิงก์เรียบร้อย'); }
+    else showErrors(form, { [sync.status.message.includes('token') ? 'token' : 'repo']: sync.status.message });
+  });
+}
+
+/* ---------- สำรองข้อมูล ---------- */
+export async function saveBackupFile(ctx) {
+  const text = JSON.stringify(makeBackup(ctx.store.state), null, 2);
+  const name = backupFileName();
+  const file = new File([text], name, { type: 'application/json' });
+  // iPhone / LINE: แชร์ไฟล์ไป Files หรือส่งให้ตัวเองใน LINE ได้
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; } catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('บันทึกไฟล์ ' + name + ' แล้ว');
+}
+
+export async function copyBackup(ctx) {
+  const text = JSON.stringify(makeBackup(ctx.store.state));
+  try { await navigator.clipboard.writeText(text); toast('คัดลอกข้อมูลสำรองแล้ว วางเก็บไว้ในแชต LINE ของตัวเองได้'); }
+  catch { toast('คัดลอกไม่ได้ในเบราว์เซอร์นี้ ลองใช้ "บันทึกไฟล์สำรอง" แทน'); }
+}
+
+export function openRestoreForm(ctx) {
+  const { store } = ctx;
+  const { sheet, close } = openSheet(html`
+    <form class="form" novalidate>
+      <h2>กู้คืนข้อมูล</h2>
+      <p>เลือกไฟล์สำรอง หรือวางข้อความสำรอง ข้อมูลตอนนี้จะถูกเก็บสำรองไว้ในเครื่องก่อนกู้คืน</p>
+      <div class="field" data-field="file"><label for="f-file">ไฟล์สำรอง (.json)</label><input id="f-file" name="file" type="file" accept="application/json,.json,.txt"></div>
+      <div class="field" data-field="text"><label for="f-text">หรือวางข้อความสำรอง</label>
+        <textarea id="f-text" name="text" rows="4" spellcheck="false"></textarea><p class="field-msg" id="m-text" aria-live="polite"></p></div>
+      <div class="btnrow"><button type="submit" class="btn primary">ตรวจข้อมูล</button></div>
+    </form>`, { label: 'กู้คืนข้อมูล' });
+  const form = sheet.querySelector('form');
+  form.elements.file.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) form.elements.text.value = await f.text();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { data, error } = parseBackup(form.elements.text.value);
+    if (error) { showErrors(form, { text: error }); return; }
+    close();
+    const ok = await ask({
+      title: 'กู้คืนข้อมูลนี้?',
+      body: `พบ ${describeBackup(data)} จะแทนที่ข้อมูลตอนนี้ (${store.state.items.length} บิล) และซิงก์ขึ้น GitHub`,
+      actions: [{ id: 'no', label: 'ยกเลิก' }, { id: 'yes', label: 'กู้คืน', style: 'primary' }],
+    });
+    if (ok !== 'yes') return;
+    const before = JSON.parse(JSON.stringify(store.snapshot()));
+    store.saveConflictBackup(before);
+    store.update((st) => {
+      st.items = data.items;
+      if (data.history) st.history = data.history;
+      if (data.groups) st.groups = data.groups;
+      if (data.finance) st.finance = data.finance;
+    });
+    toast('กู้คืนข้อมูลแล้ว', {
+      action: 'เลิกทำ', duration: 6000,
+      onAction: () => store.update((st) => { st.items = before.items; st.history = before.history; st.groups = before.groups; st.finance = before.finance; }),
+    });
+  });
+}
+
+/* ---------- ตัวเลขการเงิน ---------- */
+export function openFinanceForm(ctx) {
+  const { store } = ctx;
+  const f = store.state.finance;
+  const { sheet, close } = openSheet(html`
+    <form class="form" novalidate>
+      <h2>ตัวเลขของฉัน</h2>
+      ${field('cash', 'เงินที่มีตอนนี้ (บาท)', html`<input id="f-cash" name="cash" inputmode="decimal" value="${f.cash || ''}">`)}
+      ${field('buffer', 'เงินสำรองที่อยากเหลือไว้ (บาท)', html`<input id="f-buffer" name="buffer" inputmode="decimal" value="${f.buffer || ''}">`)}
+      ${field('income', 'รายได้ต่อเดือน (บาท)', html`<input id="f-income" name="income" inputmode="decimal" value="${f.income || ''}">`, 'ใช้คำนวณภาระบิลต่อรายได้')}
+      <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>
+    </form>`, { label: 'ตัวเลขของฉัน' });
+  const form = sheet.querySelector('form');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = readForm(form);
+    const errors = {}, out = {};
+    for (const k of ['cash', 'buffer', 'income']) {
+      const s = String(v[k]).replace(/,/g, '').trim();
+      if (s === '') { out[k] = 0; continue; }
+      const n = Number(s);
+      if (isNaN(n) || n < 0) errors[k] = 'ใส่เป็นตัวเลข'; else out[k] = n;
+    }
+    if (Object.keys(errors).length) { showErrors(form, errors); return; }
+    store.update((st) => { Object.assign(st.finance, out); });
+    close();
+    toast('บันทึกตัวเลขการเงินแล้ว');
+  });
+}
+
+/* ---------- รายละเอียดเดือนในประวัติ ---------- */
+export function openMonth(ctx, index) {
+  const h = ctx.store.state.history[index];
+  if (!h) return;
+  const items = h.items || [];
+  const unpaid = items.filter((i) => !i.paid);
+  openSheet(html`
+    <h2>${h.label}</h2>
+    <p>รวม ${baht(h.total, { decimals: 0 })} · จ่ายแล้ว ${items.length - unpaid.length} จาก ${items.length} รายการ</p>
+    ${unpaid.length ? html`<div class="sec">ยังไม่จ่าย (ยกไปเดือนถัดไป)</div>
+      <div class="list">${unpaid.map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>` : ''}
+    <div class="sec">จ่ายแล้ว</div>
+    <div class="list">${items.filter((i) => i.paid).map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>
+  `, { label: h.label });
+}

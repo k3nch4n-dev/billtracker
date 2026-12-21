@@ -6,13 +6,13 @@ import { groupName } from '../logic/dates.js';
 import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup } from '../logic/items.js';
 import { KEYS } from '../store.js';
 
-const field = (id, label, input, hint = '') => html`
+export const field = (id, label, input, hint = '') => html`
   <div class="field" data-field="${id}">
     <label for="f-${id}">${label}</label>${input}
     <p class="field-msg" id="m-${id}" aria-live="polite">${hint}</p>
   </div>`;
 
-function readForm(form) {
+export function readForm(form) {
   const out = {};
   for (const el of form.elements) {
     if (!el.name) continue;
@@ -22,11 +22,11 @@ function readForm(form) {
 }
 
 /** แสดงข้อความผิดพลาดใต้ช่อง และย้ายโฟกัสไปช่องแรกที่ผิด */
-function showErrors(form, errors, hints = {}) {
+export function showErrors(form, errors, hints = {}) {
   let first = null;
   for (const box of form.querySelectorAll('[data-field]')) {
     const id = box.dataset.field;
-    const input = box.querySelector('input');
+    const input = box.querySelector('input, textarea');
     const msg = box.querySelector('.field-msg');
     const err = errors[id];
     box.classList.toggle('invalid', !!err);
