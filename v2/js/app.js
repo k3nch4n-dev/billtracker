@@ -1,6 +1,7 @@
 // จุดเริ่มของแอป: โหลดข้อมูล ตั้งซิงก์ และสลับหน้าตาม #/...
 import { createStore, KEYS } from './store.js';
 import { createSync } from './sync.js';
+import { createPush } from './push.js';
 import { ask } from './ui/sheet.js';
 import { toast } from './ui/toast.js';
 import { html, raw } from './ui/dom.js';
@@ -36,6 +37,7 @@ const sync = createSync(store, {
     actions: [{ id: 'remote', label: 'ใช้ของ GitHub' }, { id: 'local', label: 'ใช้ของเครื่องนี้', style: 'primary' }],
   }),
 });
+const push = createPush(store, { onChange: () => render() });
 store.subscribe((reason) => { if (reason === 'local') sync.schedule(); render(); });
 
 const TABS = [
@@ -57,10 +59,10 @@ let lastKey = null;
 const justPaid = new Set();
 const justAdded = new Set();
 const flash = (id) => { justAdded.add(id); render(); setTimeout(() => justAdded.delete(id), 900); };
-const formCtx = { store, flash, sync };
+const formCtx = { store, flash, sync, push };
 function render() {
   const r = route();
-  const ctx = { store, sync, justPaid, justAdded };
+  const ctx = { store, sync, push, justPaid, justAdded };
   const tabs = html`<nav class="tabbar" aria-label="เมนูหลัก">${TABS.map((t) => html`
     ${hx(html`<a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`, { key: 'tab' + t.path })}`)}</nav>`;
   const app = document.getElementById('app');
@@ -159,6 +161,21 @@ document.addEventListener('click', async (e) => {
   }
   if (a === 'dismiss-banner') { localStorage.setItem(KEYS.bannerDismissed, el.dataset.text); render(); }
   if (a === 'theme') { localStorage.setItem(KEYS.theme, el.dataset.theme); applyTheme(el.dataset.theme); render(); }
+  if (a === 'push-on') {
+    try { await push.enable(); toast('เปิดแจ้งเตือนแล้ว กำลังส่งข้อความทดสอบ รอประมาณ 1 นาที'); } catch (err) { toast(err.message, { duration: 6000 }); }
+  }
+  if (a === 'push-test') {
+    try { await push.test(); toast('ขอข้อความทดสอบแล้ว รอประมาณ 1 นาที'); } catch (err) { toast(err.message, { duration: 6000 }); }
+  }
+  if (a === 'push-off') {
+    const ok = await ask({
+      title: 'ปิดแจ้งเตือนในเครื่องนี้?',
+      body: 'จะไม่ได้รับแจ้งเตือนบิลในเครื่องนี้อีก เปิดใหม่ได้ทุกเมื่อ',
+      actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ปิดแจ้งเตือน', style: 'primary' }],
+    });
+    if (ok !== 'yes') return;
+    try { await push.disable(); toast('ปิดแจ้งเตือนแล้ว'); } catch (err) { toast(err.message, { duration: 6000 }); }
+  }
   if (a === 'sync-now') { await sync.run(); if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย'); }
   if (a === 'force-pull') {
     const ok = await ask({
@@ -191,7 +208,7 @@ window.addEventListener('hashchange', () => {
 });
 window.addEventListener('online', () => sync.run());
 window.addEventListener('offline', () => sync.run());
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.run(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync.run(); push.refresh(); } });
 const setupFromLink = takeSetupFromUrl();
 render();
 if (setupFromLink !== null) applySetupFromLink(formCtx, setupFromLink);
@@ -215,4 +232,9 @@ function hideSplash() {
 // ติดตั้งเป็นแอปบนหน้าจอโฮม และเปิดได้ตอนไม่มีเน็ต (เฉพาะตอนเปิดจากลิงก์หลัก)
 if ('serviceWorker' in navigator && !location.pathname.includes('/v2/')) {
   navigator.serviceWorker.register('sw.js').catch(() => { /* ไม่เป็นไร แอปยังใช้ได้ปกติ */ });
+  // แตะแจ้งเตือนตอนแอปเปิดค้างอยู่: ไปหน้าที่แจ้งเตือนชี้ (เช่นหน้ากลุ่ม)
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'open' && typeof e.data.hash === 'string') location.hash = e.data.hash || '#/';
+  });
+  push.refresh();
 }

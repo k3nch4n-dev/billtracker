@@ -2,11 +2,11 @@
 // ไฟล์ของแอป: ลองโหลดจากเน็ตก่อน (ได้ของใหม่เสมอ) ถ้าไม่มีเน็ตค่อยใช้ของที่เก็บไว้
 // ฟอนต์: ใช้ของที่เก็บไว้ก่อน เพราะไม่ค่อยเปลี่ยน
 // ไม่เก็บอะไรที่คุยกับ GitHub API (ข้อมูลและ token)
-const CACHE = 'billtracker-v7';
+const CACHE = 'billtracker-v8';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'v2/css/tokens.css', 'v2/css/base.css', 'v2/css/components.css',
-  'v2/js/app.js', 'v2/js/store.js', 'v2/js/sync.js',
+  'v2/js/app.js', 'v2/js/store.js', 'v2/js/sync.js', 'v2/js/push.js',
   'v2/js/logic/money.js', 'v2/js/logic/dates.js', 'v2/js/logic/priority.js', 'v2/js/logic/month.js',
   'v2/js/logic/pay.js', 'v2/js/logic/items.js', 'v2/js/logic/backup.js', 'v2/js/logic/installment.js', 'v2/js/logic/card.js', 'v2/js/logic/setupcode.js',
   'v2/js/ui/dom.js', 'v2/js/ui/toast.js', 'v2/js/ui/sheet.js', 'v2/js/ui/swipe.js', 'v2/js/ui/morph.js', 'v2/js/ui/icons.js', 'v2/js/ui/haptics.js',
@@ -40,4 +40,29 @@ self.addEventListener('fetch', (e) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
+});
+
+// แจ้งเตือนจาก GitHub Actions (repo ข้อมูล) ข้อความเป็น JSON { title, body, url, tag }
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'BillTracker', {
+    body: d.body || '',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: d.tag || undefined,
+    data: { url: d.url || '' },
+  }));
+});
+
+// แตะแจ้งเตือน: ถ้าแอปเปิดอยู่ให้สลับไปหน้านั้น ไม่งั้นเปิดแอปที่หน้านั้น
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  let hash = '';
+  try { hash = new URL((e.notification.data && e.notification.data.url) || '', self.registration.scope).hash; } catch { hash = ''; }
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const c = list.find((w) => w.url.startsWith(self.registration.scope) && !w.url.includes('/v1/'));
+    if (c) { c.postMessage({ type: 'open', hash }); return c.focus(); }
+    return self.clients.openWindow(self.registration.scope + hash);
+  }));
 });

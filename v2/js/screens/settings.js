@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -48,7 +48,41 @@ function statusLine(sync) {
   }
 }
 
-export function render({ store, sync }) {
+/** การ์ดแจ้งเตือน: บอกตรงๆ ว่าเครื่องนี้อยู่สถานะไหน และต้องทำอะไรต่อ */
+function pushPanel(store, push) {
+  const p = push.state;
+  const x = store.getSyncConfig();
+  const hasDue = Object.values(store.state.groups || {}).some((g) => g && g.due) || store.state.items.some((i) => i.due && !i.paid);
+  const what = 'เตือนก่อนบิลครบกำหนด 3 วันและวันครบกำหนด ตอน 8 โมงเช้า และสรุปยอดวันสุดท้ายของเดือน';
+  let state, sub = '', actions = '';
+  if (p.support === 'home-screen') {
+    state = 'off'; sub = 'เปิดแจ้งเตือนได้เมื่อเปิดแอปจากไอคอน BillTracker บนหน้าจอโฮม (iOS 16.4 ขึ้นไป) ถ้ายังไม่มีไอคอน: เปิดลิงก์นี้ใน Safari กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"';
+    return html`<section class="panel" data-key="pushpanel"><div class="syncstate"><span class="dot off"></span><div><b>ยังเปิดแจ้งเตือนในหน้านี้ไม่ได้</b><div class="sum-lbl">${sub}</div></div></div></section>`;
+  }
+  if (p.support !== 'ok') {
+    return html`<section class="panel" data-key="pushpanel"><div class="syncstate"><span class="dot off"></span><div><b>เบราว์เซอร์นี้ยังไม่รองรับแจ้งเตือน</b><div class="sum-lbl">ใช้ iPhone เปิดจากไอคอนบนหน้าจอโฮมแทน</div></div></div></section>`;
+  }
+  if (!x) {
+    state = 'off'; sub = 'ต้องตั้งค่าซิงก์ GitHub ก่อน แจ้งเตือนส่งมาจาก repo เดียวกัน';
+  } else if (p.permission === 'denied') {
+    state = 'error'; sub = 'iPhone ปิดแจ้งเตือนของแอปนี้ไว้ เปิดได้ที่ การตั้งค่า > การแจ้งเตือน > BillTracker แล้วกลับมาที่หน้านี้';
+  } else if (p.subscribed) {
+    state = 'ok'; sub = what;
+    actions = html`<div class="btnrow"><button type="button" class="btn quiet" data-action="push-test" aria-busy="${p.busy}" ${p.busy ? 'disabled' : ''}>ส่งทดสอบ</button>
+      <button type="button" class="btn quiet" data-action="push-off" ${p.busy ? 'disabled' : ''}>ปิดแจ้งเตือน</button></div>`;
+  } else {
+    state = 'off'; sub = what;
+    actions = html`<div class="btnrow"><button type="button" class="btn primary" data-action="push-on" aria-busy="${p.busy}" ${p.busy ? 'disabled' : ''}>${p.busy ? 'กำลังเปิด...' : 'เปิดแจ้งเตือน'}</button></div>`;
+  }
+  const title = state === 'ok' ? 'เปิดแจ้งเตือนแล้วในเครื่องนี้' : state === 'error' ? 'แจ้งเตือนถูกปิดอยู่' : 'ยังไม่ได้เปิดแจ้งเตือน';
+  return html`<section class="panel" data-key="pushpanel">
+    <div class="syncstate"><span class="dot ${state}"></span><div><b>${title}</b><div class="sum-lbl">${sub}</div></div></div>
+    ${x && !hasDue ? html`<div class="sum-lbl" style="margin-top:8px">ยังไม่มีกลุ่มไหนตั้งวันครบกำหนด ตั้งได้ที่หน้ากลุ่ม > ตั้งค่ากลุ่ม ไม่งั้นจะได้แค่สรุปสิ้นเดือน</div>` : ''}
+    ${actions}
+  </section>`;
+}
+
+export function render({ store, sync, push }) {
   const x = store.getSyncConfig();
   const st = statusLine(sync);
   const w = syncWarning(store, sync);
@@ -66,6 +100,8 @@ export function render({ store, sync }) {
       <button type="button" class="linkbtn" style="margin-top:10px" data-action="force-pull">ดึงข้อมูลจาก GitHub มาทับเครื่องนี้</button>`
       : html`<div class="btnrow"><button type="button" class="btn primary" data-action="sync-setup">ตั้งค่าซิงก์</button></div>`}
     </section>
+    <div class="sec">แจ้งเตือน</div>
+    ${push ? pushPanel(store, push) : ''}
     <div class="sec">การแสดงผล</div>
     <div class="seg" role="group" aria-label="ธีม">
       ${[['light', 'สว่าง'], ['dark', 'มืด'], ['auto', 'ตามเครื่อง']].map(([v, l]) => html`<button type="button" data-action="theme" data-theme="${v}" aria-pressed="${theme === v}">${l}</button>`)}
