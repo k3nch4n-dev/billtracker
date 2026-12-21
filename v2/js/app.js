@@ -1,0 +1,134 @@
+// จุดเริ่มของแอป: โหลดข้อมูล ตั้งซิงก์ และสลับหน้าตาม #/...
+import { createStore, KEYS } from './store.js';
+import { createSync } from './sync.js';
+import { ask } from './ui/sheet.js';
+import { toast } from './ui/toast.js';
+import { html, raw } from './ui/dom.js';
+import { ICONS } from './ui/icons.js';
+import { enableSwipe } from './ui/swipe.js';
+import { setPaid, restorePaid } from './logic/pay.js';
+import { previewClose, closeMonth } from './logic/month.js';
+import { monthLabel } from './logic/dates.js';
+import { baht, sum } from './logic/money.js';
+import * as home from './screens/home.js';
+import * as group from './screens/group.js';
+import * as history from './screens/history.js';
+import * as finance from './screens/finance.js';
+import * as settings from './screens/settings.js';
+
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* ไม่รองรับ */ }
+
+const store = createStore(localStorage);
+applyTheme(localStorage.getItem(KEYS.theme) || 'auto');
+
+const sync = createSync(store, {
+  onState: () => render(),
+  askConflict: async () => ask({
+    title: 'ข้อมูลในเครื่องกับบน GitHub ไม่ตรงกัน',
+    body: 'มีการแก้ไขทั้งสองฝั่งตั้งแต่ซิงก์ครั้งล่าสุด เลือกว่าจะใช้ของฝั่งไหน อีกฝั่งจะถูกเก็บสำรองไว้ในเครื่องนี้',
+    actions: [{ id: 'remote', label: 'ใช้ของ GitHub' }, { id: 'local', label: 'ใช้ของเครื่องนี้', style: 'primary' }],
+  }),
+});
+store.subscribe((reason) => { if (reason === 'local') sync.schedule(); render(); });
+
+const TABS = [
+  { path: '/', label: 'หน้าหลัก', icon: 'home' },
+  { path: '/history', label: 'ประวัติ', icon: 'history' },
+  { path: '/finance', label: 'การเงิน', icon: 'finance' },
+  { path: '/settings', label: 'ตั้งค่า', icon: 'settings' },
+];
+
+function route() {
+  const path = decodeURIComponent((location.hash || '#/').slice(1)) || '/';
+  if (path.startsWith('/group/')) return { tab: '/', view: (ctx) => group.render(ctx, path.slice(7)), key: path };
+  const map = { '/history': history, '/finance': finance, '/settings': settings };
+  return { tab: map[path] ? path : '/', view: (ctx) => (map[path] || home).render(ctx), key: path };
+}
+
+let lastKey = null;
+function render() {
+  const r = route();
+  const ctx = { store, sync };
+  const tabs = html`<nav class="tabbar" aria-label="เมนูหลัก">${TABS.map((t) => html`
+    <a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`)}</nav>`;
+  document.getElementById('app').innerHTML = html`${r.view(ctx)}${tabs}`.toString();
+  if (r.key !== lastKey) { window.scrollTo(0, 0); lastKey = r.key; }
+}
+
+function applyTheme(v) {
+  if (v === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', v);
+}
+
+const UNDO_MS = 6000;
+
+function pay(ids, paid = true, name = '') {
+  let before = [];
+  store.update((st) => { before = setPaid(st.items, ids, paid); });
+  if (!before.length) return;
+  const n = before.length;
+  const label = n === 1 && !name ? '1 รายการ' : n === 1 ? `"${name}"` : `${name ? name + ' ' : ''}${n} รายการ`;
+  if (paid && navigator.vibrate) navigator.vibrate(10);
+  toast(paid ? `จ่าย ${label} แล้ว` : `ยกเลิกจ่าย ${label}`, {
+    action: 'เลิกทำ', duration: UNDO_MS,
+    onAction: () => store.update((st) => restorePaid(st.items, before)),
+  });
+}
+
+async function askCloseMonth() {
+  const { items, history } = store.state;
+  const p = previewClose(items);
+  const label = monthLabel();
+  const lines = [
+    `จ่ายแล้ว เริ่มใหม่เดือนหน้า ${p.reset} รายการ`,
+    p.carried ? `ยังไม่จ่าย ยกไปเดือนหน้า ${p.carried} รายการ (${baht(sum(items.filter((i) => !i.paid)), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
+    p.finishing.length ? `ผ่อนจบรอบนี้: ${p.finishing.join(', ')}` : '',
+    'ยอดเดือนนี้จะเก็บไว้ในประวัติ',
+  ].filter(Boolean);
+  const ok = await ask({
+    title: `ปิดรอบ${label}`,
+    body: lines.join('\n'),
+    actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ปิดรอบเดือน', style: 'primary' }],
+  });
+  if (ok !== 'yes') return;
+  const prev = { items: JSON.parse(JSON.stringify(items)), history: JSON.parse(JSON.stringify(history)) };
+  let finished = [];
+  store.update((st) => {
+    const r = closeMonth(st.items, st.history, label);
+    st.items = r.items; st.history = r.history; finished = r.finished;
+  });
+  toast(finished.length ? `ปิดรอบแล้ว ผ่อนจบ: ${finished.join(', ')}` : 'ปิดรอบเดือนแล้ว', {
+    action: 'เลิกทำ', duration: UNDO_MS,
+    onAction: () => store.update((st) => { st.items = prev.items; st.history = prev.history; }),
+  });
+}
+
+enableSwipe(document.getElementById('app'), (ids, name) => pay(ids, true, name));
+
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+  if (a === 'pay') pay(el.dataset.ids.split(','), true, el.dataset.name);
+  if (a === 'unpay') pay(el.dataset.ids.split(','), false, el.dataset.name);
+  if (a === 'close-month') askCloseMonth();
+  if (a === 'dismiss-banner') { localStorage.setItem(KEYS.bannerDismissed, el.dataset.text); render(); }
+  if (a === 'theme') { localStorage.setItem(KEYS.theme, el.dataset.theme); applyTheme(el.dataset.theme); render(); }
+  if (a === 'sync-now') { await sync.run(); if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย'); }
+  if (a === 'force-pull') {
+    const ok = await ask({
+      title: 'ดึงข้อมูลจาก GitHub มาทับเครื่องนี้?',
+      body: 'ข้อมูลในเครื่องนี้จะถูกแทนที่ด้วยของบน GitHub ของเดิมจะเก็บสำรองไว้ในเครื่อง',
+      actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ดึงมาทับ', style: 'primary' }],
+    });
+    if (ok !== 'yes') return;
+    store.saveConflictBackup(store.snapshot());
+    await sync.run({ forcePull: true });
+    if (sync.status.state === 'ok') toast('ดึงข้อมูลล่าสุดจาก GitHub แล้ว');
+  }
+});
+
+window.addEventListener('hashchange', render);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.run(); });
+render();
+sync.run();

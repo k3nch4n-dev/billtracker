@@ -1,0 +1,42 @@
+/* สี ฟอนต์ ระยะ ของทั้งแอป แก้ที่นี่ที่เดียว */
+:root {
+  --paper: #F5F6F3;
+  --card: #FFFFFF;
+  --ink: #17191C;
+  --soft: #6E737A;
+  --line: #E3E5E1;
+  --accent: #3D6AF2;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E9EEFE;
+  --paid: #1F9D6C;
+  --paid-soft: #E4F4EC;
+  --soon: #B86E0B;
+  --soon-soft: #FCF1DF;
+  --late: #C8402F;
+  --late-soft: #FBE7E4;
+  --scrim: rgba(18, 20, 24, .42);
+  --bar-bg: rgba(255, 255, 255, .94);
+  --toast: #1E2126;
+
+  --font: 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --r-lg: 20px;
+  --r-md: 16px;
+  --r-sm: 12px;
+  --tap: 44px;
+  --tabbar-h: calc(60px + env(safe-area-inset-bottom));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #111214; --card: #1A1B1E; --ink: #EDEEEF; --soft: #8B8F94; --line: #2A2C30;
+    --accent: #7C9CFF; --accent-ink: #0E1430; --accent-soft: #1B2036;
+    --paid: #3FCB93; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
+    --late: #F07A6B; --late-soft: #3A1A16; --scrim: rgba(0, 0, 0, .6); --bar-bg: rgba(26, 27, 30, .94); --toast: #2B2E34;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #111214; --card: #1A1B1E; --ink: #EDEEEF; --soft: #8B8F94; --line: #2A2C30;
+  --accent: #7C9CFF; --accent-ink: #0E1430; --accent-soft: #1B2036;
+  --paid: #3FCB93; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
+  --late: #F07A6B; --late-soft: #3A1A16; --scrim: rgba(0, 0, 0, .6); --bar-bg: rgba(26, 27, 30, .94); --toast: #2B2E34;
+}

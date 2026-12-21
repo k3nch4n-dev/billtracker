@@ -1,0 +1,38 @@
+// ปิดรอบเดือน (ฟังก์ชันล้วน ไม่แตะ localStorage)
+
+/** ดูก่อนว่าปิดรอบแล้วจะเกิดอะไรขึ้น ใช้แสดงใน sheet ยืนยัน */
+export function previewClose(items) {
+  const unpaid = items.filter((i) => !i.paid);
+  const finishing = items.filter((i) => i.paid && i.total && (i.current || 0) + 1 > i.total);
+  return {
+    reset: items.length - unpaid.length - finishing.length,
+    carried: unpaid.length,
+    finishing: finishing.map((i) => i.name),
+  };
+}
+
+/**
+ * ปิดรอบ: เก็บสรุปลงประวัติ (สูงสุด 24 เดือน), บิลที่ยังไม่จ่ายติดธง carry,
+ * บิลผ่อนที่จ่ายแล้วขยับงวด และตัดออกเมื่อครบทุกงวด
+ * พฤติกรรมเหมือนแอปเดิมทุกอย่าง
+ */
+export function closeMonth(items, history, label) {
+  const total = items.reduce((s, i) => s + Number(i.amount || 0), 0);
+  const entry = { label, total, items: items.map((i) => ({ name: i.name, group: i.group, amount: i.amount, paid: i.paid })) };
+  let nextHistory = [...history, entry];
+  if (nextHistory.length > 24) nextHistory = nextHistory.slice(-24);
+  const finished = [];
+  const nextItems = [];
+  for (const src of items) {
+    const i = { ...src };
+    if (!i.paid) { i.carry = true; nextItems.push(i); continue; }
+    if (i.total) {
+      i.current = (i.current || 0) + 1;
+      if (i.current > i.total) { finished.push(i.name); continue; }
+    }
+    i.paid = false; i.carry = false;
+    delete i.paidAt;
+    nextItems.push(i);
+  }
+  return { items: nextItems, history: nextHistory, finished };
+}
