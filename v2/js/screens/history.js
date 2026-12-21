@@ -11,7 +11,7 @@ export function render({ store }) {
   const { history, items } = store.state;
   const bars = [...history.slice(-5).map((h) => ({ label: shortLabel(h.label), total: h.total })), { label: shortLabel(monthLabel()), total: sum(items), cur: true }];
   const max = Math.max(...bars.map((b) => b.total), 1);
-  return html`<main class="screen">
+  return html`<main class="screen" data-key="history">
     <h1 class="title">ประวัติ</h1>
     <div class="list"><div class="hbar" role="img" aria-label="ยอดบิลรายเดือน">
       ${bars.map((b) => html`<div class="${b.cur ? 'cur' : ''}"><i style="height:${Math.round((b.total / max) * 100)}px"></i>${b.label}</div>`)}

@@ -1,13 +1,5 @@
-import { html } from '../ui/dom.js';
+import { html, raw } from '../ui/dom.js';
 import { dueText } from '../logic/dates.js';
-
-/** ตัวย่อกลุ่มสำหรับไอคอน เช่น "บัตร UOB One" → "UOB" */
-export function initials(name) {
-  const word = String(name).replace(/^บัตร\s*/, '').trim().split(/\s+/)[0] || name;
-  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(word)].map((s) => s.segment) : [...word];
-  // อักษรละติน: ไม่เกิน 3 ตัว, อักษรไทย: ตัวแรกตัวเดียว (รวมสระ/วรรณยุกต์ที่ติดกัน)
-  return /^[A-Za-z0-9]/.test(word) ? seg.slice(0, 3).join('').toUpperCase() : seg[0] || '';
-}
 
 export function dueTag(days, dueDay) {
   const t = dueText(days, dueDay);
@@ -17,13 +9,19 @@ export function dueTag(days, dueDay) {
 
 export const groupHref = (name) => '#/group/' + encodeURIComponent(name);
 
-/** แถบแจ้งว่าเวอร์ชันนี้ยังเป็นรุ่นทดสอบ */
-export function previewNotice() {
-  return html`<div class="notice info"><p>นี่คือเวอร์ชันใหม่ที่กำลังทดสอบ กดจ่ายและปิดรอบเดือนได้แล้ว ส่วนเพิ่มหรือแก้ไขบิลยังต้องใช้ <a href="../">แอปเดิม</a></p></div>`;
+const CHECK = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+
+/**
+ * ปุ่ม "จ่าย" (ids ที่ยังไม่จ่าย) หรือ ✓ (กดเพื่อยกเลิกจ่าย)
+ * justPaid: ชุด id ที่เพิ่งกดจ่าย ใช้เล่นอนิเมชันวาด ✓ ครั้งเดียว
+ */
+export function payButton(ids, paidIds, name, justPaid = new Set()) {
+  if (ids.length) return html`<button type="button" class="pay" data-key="pay" data-action="pay" data-ids="${ids.join(',')}" data-name="${name}" aria-label="จ่าย ${name}">จ่าย</button>`;
+  const fresh = paidIds.some((id) => justPaid.has(id));
+  return html`<button type="button" class="pay done ${fresh ? 'just-paid' : ''}" data-key="pay" data-action="unpay" data-ids="${paidIds.join(',')}" data-name="${name}" aria-label="จ่ายแล้ว แตะเพื่อยกเลิก ${name}">${CHECK}</button>`;
 }
 
-/** ปุ่ม "จ่าย" (ids ที่ยังไม่จ่าย) หรือ ✓ (กดเพื่อยกเลิกจ่าย) */
-export function payButton(ids, paidIds, name) {
-  if (ids.length) return html`<button type="button" class="pay" data-action="pay" data-ids="${ids.join(',')}" data-name="${name}" aria-label="จ่าย ${name}">จ่าย</button>`;
-  return html`<button type="button" class="pay done" data-action="unpay" data-ids="${paidIds.join(',')}" data-name="${name}" aria-label="ยกเลิกจ่าย ${name}">✓</button>`;
+/** แถวที่ปัดขวาเพื่อจ่ายได้ wrapper อยู่ตลอดเพื่อให้ DOM คงที่ระหว่างจ่าย/ยกเลิก */
+export function swipeRow(key, ids, name, rowHtml) {
+  return html`<div class="swipe" data-key="${key}" data-flip data-swipe="${ids.join(',')}" data-name="${name}">${ids.length ? html`<div class="swipe-bg" data-key="bg" aria-hidden="true">✓ จ่าย</div>` : ''}${rowHtml}</div>`;
 }

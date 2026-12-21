@@ -6,6 +6,7 @@ import { toast } from './ui/toast.js';
 import { html, raw } from './ui/dom.js';
 import { ICONS } from './ui/icons.js';
 import { enableSwipe } from './ui/swipe.js';
+import { morph, tweenCounts } from './ui/morph.js';
 import { setPaid, restorePaid } from './logic/pay.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { monthLabel } from './logic/dates.js';
@@ -46,13 +47,19 @@ function route() {
 }
 
 let lastKey = null;
+// id ที่เพิ่งกดจ่าย: ใช้เล่นอนิเมชัน ✓ และไฮไลต์แถวครั้งเดียว
+const justPaid = new Set();
 function render() {
   const r = route();
-  const ctx = { store, sync };
+  const ctx = { store, sync, justPaid };
   const tabs = html`<nav class="tabbar" aria-label="เมนูหลัก">${TABS.map((t) => html`
     <a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`)}</nav>`;
-  document.getElementById('app').innerHTML = html`${r.view(ctx)}${tabs}`.toString();
-  if (r.key !== lastKey) { window.scrollTo(0, 0); lastKey = r.key; }
+  const app = document.getElementById('app');
+  const changedScreen = r.key !== lastKey;
+  if (changedScreen) app.innerHTML = html`${r.view(ctx)}${tabs}`.toString();
+  else morph(app, html`${r.view(ctx)}${tabs}`.toString());
+  tweenCounts(app, (n) => baht(n));
+  if (changedScreen) { window.scrollTo(0, 0); lastKey = r.key; }
 }
 
 function applyTheme(v) {
@@ -64,6 +71,7 @@ const UNDO_MS = 6000;
 
 function pay(ids, paid = true, name = '') {
   let before = [];
+  if (paid) { ids.forEach((id) => justPaid.add(id)); setTimeout(() => ids.forEach((id) => justPaid.delete(id)), 900); }
   store.update((st) => { before = setPaid(st.items, ids, paid); });
   if (!before.length) return;
   const n = before.length;
