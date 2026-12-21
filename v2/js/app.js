@@ -6,8 +6,10 @@ import { toast } from './ui/toast.js';
 import { html, raw } from './ui/dom.js';
 import { ICONS } from './ui/icons.js';
 import { enableSwipe } from './ui/swipe.js';
-import { morph, tweenCounts } from './ui/morph.js';
+import { hx, forwardHaptic } from './ui/haptics.js';
+import { morph, tweenCounts, reducedMotion } from './ui/morph.js';
 import { setPaid, restorePaid } from './logic/pay.js';
+import { removeItem, restoreItem } from './logic/items.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { clearStatementAmounts } from './logic/card.js';
 import { monthLabel } from './logic/dates.js';
@@ -60,7 +62,7 @@ function render() {
   const r = route();
   const ctx = { store, sync, justPaid, justAdded };
   const tabs = html`<nav class="tabbar" aria-label="เมนูหลัก">${TABS.map((t) => html`
-    <a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`)}</nav>`;
+    ${hx(html`<a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`, { key: 'tab' + t.path })}`)}</nav>`;
   const app = document.getElementById('app');
   const changedScreen = r.key !== lastKey;
   if (changedScreen) app.innerHTML = html`${r.view(ctx)}${tabs}`.toString();
@@ -119,9 +121,19 @@ async function askCloseMonth() {
   });
 }
 
-enableSwipe(document.getElementById('app'), (ids, name) => pay(ids, true, name));
+enableSwipe(document.getElementById('app'), {
+  onPay: (ids, name) => pay(ids, true, name),
+  onDelete: (id) => {
+    const item = store.state.items.find((i) => i.id === id);
+    if (!item) return;
+    let removed = null;
+    store.update((st) => { removed = removeItem(st, id); });
+    toast(`ลบ "${item.name}" แล้ว`, { action: 'เลิกทำ', duration: UNDO_MS, onAction: () => store.update((st) => restoreItem(st, removed)) });
+  },
+});
 
 document.addEventListener('click', async (e) => {
+  if (forwardHaptic(e)) return;
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const a = el.dataset.action;
@@ -160,7 +172,22 @@ document.addEventListener('click', async (e) => {
   }
 });
 
-window.addEventListener('hashchange', render);
+// เปลี่ยนหน้าแบบแอป: เข้าหน้ากลุ่มเลื่อนจากขวา กลับเลื่อนไปขวา สลับแท็บค่อยๆ เปลี่ยน
+function navKind(from, to) {
+  const isGroup = (k) => k && k.startsWith('/group/');
+  if (!isGroup(from) && isGroup(to)) return 'push';
+  if (isGroup(from) && !isGroup(to)) return 'pop';
+  return 'tab';
+}
+window.addEventListener('hashchange', () => {
+  const next = route().key;
+  if (next === lastKey) { render(); return; }
+  const kind = navKind(lastKey, next);
+  if (!document.startViewTransition || reducedMotion() || document.querySelector('.sheet')) { render(); return; }
+  document.documentElement.dataset.nav = kind;
+  const t = document.startViewTransition(() => render());
+  t.finished.finally(() => { delete document.documentElement.dataset.nav; });
+});
 window.addEventListener('online', () => sync.run());
 window.addEventListener('offline', () => sync.run());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.run(); });

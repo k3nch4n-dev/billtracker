@@ -1,6 +1,7 @@
 // sheet ด้านล่าง และ ask() ที่ใช้แทน confirm() ของเบราว์เซอร์
 import { html } from './dom.js';
 import { hide as hideToast } from './toast.js';
+import { wrapButtons } from './haptics.js';
 
 /** เปิด sheet ด้วย HTML ที่ให้มา คืนฟังก์ชันปิด */
 export function openSheet(content, { onClose, label = '' } = {}) {
@@ -13,6 +14,7 @@ export function openSheet(content, { onClose, label = '' } = {}) {
   sheet.setAttribute('aria-modal', 'true');
   if (label) sheet.setAttribute('aria-label', label);
   sheet.innerHTML = html`<div class="grab" aria-hidden="true"></div>${content}`.toString();
+  wrapButtons(sheet, '.btn.primary, .btn.danger');
   document.body.append(scrim, sheet);
   // ให้โฟกัสวนอยู่ใน sheet: ซ่อนเนื้อหาข้างหลังจากคีย์บอร์ดและโปรแกรมอ่านหน้าจอ
   const app = document.getElementById('app');

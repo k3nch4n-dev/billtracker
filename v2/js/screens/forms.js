@@ -88,7 +88,7 @@ export function openItemForm(ctx, opts = {}) {
           </div>
           ${calcSection(src && src.plan)}
           ${field('due', 'ครบกำหนดวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${src && src.due ? src.due : ''}">`, dueHint(startGroup))}
-          ${field('note', 'โน้ต', html`<input id="f-note" name="note" autocomplete="off" value="${src ? src.note || '' : ''}">`)}
+          ${field('note', 'โน้ต', html`<textarea id="f-note" name="note" rows="3" autocomplete="off" placeholder="เช่น ยอดเต็ม เลขบัญชี หรือวิธีจ่าย">${src ? src.note || '' : ''}</textarea>`)}
           <label class="check"><input type="checkbox" name="must" ${src && src.must ? html`checked` : ''}> บิลจำเป็น เช่น น้ำ ไฟ ประกัน</label>
         </div>
       </details>
