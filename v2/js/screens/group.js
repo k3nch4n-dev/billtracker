@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { baht, sum } from '../logic/money.js';
 import { dueDays, effectiveDue, groupName } from '../logic/dates.js';
-import { dueTag, payButton, swipeRow } from './common.js';
+import { dueTag, payButton, swipeRow, eyeButton } from './common.js';
 
 function subLine(i) {
   const parts = [];
@@ -31,7 +31,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
     <section class="panel">
       <div class="sum-top"><h1 class="panel-title">${name}</h1>${days.length ? dueTag(Math.min(...days), meta.due) : ''}</div>
       ${metaLine ? html`<div class="sum-lbl">${metaLine}</div>` : ''}
-      <div class="amount-lg" data-count="${sum(unpaid)}">${baht(sum(unpaid))}</div>
+      <div class="amount-row"><div class="amount-lg" data-count="${sum(unpaid)}">${baht(sum(unpaid))}</div>${eyeButton()}</div>
       <div class="sum-lbl">ยังต้องจ่าย จากทั้งกลุ่ม ${baht(sum(list))}</div>
       ${meta.isCard && (card.full || card.min) ? html`<div class="sum-foot">${card.full ? html`<span>ยอดเต็ม <b>${baht(card.full, { decimals: 0 })}</b></span>` : ''}${card.min ? html`<span>ขั้นต่ำ <b>${baht(card.min, { decimals: 0 })}</b></span>` : ''}</div>` : ''}
       <div class="headbtns">${unpaid.length > 1 ? html`<button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button>` : ''}<button type="button" class="btn quiet" data-action="edit-group" data-group="${name}">ตั้งค่ากลุ่ม</button></div>

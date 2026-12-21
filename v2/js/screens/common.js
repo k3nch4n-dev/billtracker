@@ -1,4 +1,6 @@
 import { html, raw } from '../ui/dom.js';
+import { ICONS } from '../ui/icons.js';
+import { isMasked } from '../logic/money.js';
 import { dueText } from '../logic/dates.js';
 
 export function dueTag(days, dueDay) {
@@ -24,4 +26,10 @@ export function payButton(ids, paidIds, name, justPaid = new Set()) {
 /** แถวที่ปัดขวาเพื่อจ่ายได้ wrapper อยู่ตลอดเพื่อให้ DOM คงที่ระหว่างจ่าย/ยกเลิก */
 export function swipeRow(key, ids, name, rowHtml) {
   return html`<div class="swipe" data-key="${key}" data-flip data-swipe="${ids.join(',')}" data-name="${name}">${ids.length ? html`<div class="swipe-bg" data-key="bg" aria-hidden="true">✓ จ่าย</div>` : ''}${rowHtml}</div>`;
+}
+
+/** ปุ่มรูปตา ซ่อน/แสดงยอดเงินทั้งแอป */
+export function eyeButton() {
+  const m = isMasked();
+  return html`<button type="button" class="eye" data-key="eye" data-action="toggle-amounts" aria-pressed="${m}" aria-label="${m ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}">${raw(m ? ICONS.eyeOff : ICONS.eye)}</button>`;
 }

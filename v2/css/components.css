@@ -278,3 +278,15 @@ h2.sec { margin: 24px 4px 8px; }
 /* ---------- a11y ---------- */
 .seg button { min-height: var(--tap); color: var(--ink); }
 .toast.paused .timer { animation-play-state: paused; }
+
+/* ---------- ปุ่มรูปตา ซ่อนยอดเงิน ---------- */
+.amount-row { display: flex; align-items: center; gap: 4px; }
+.amount-row > :first-child { min-width: 0; }
+.panel .amount-row .amount-lg { margin: 0; }
+.panel .amount-row { margin-top: 4px; }
+.eye { flex: none; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); border: 0; border-radius: var(--r-pill);
+  background: none; color: var(--soft); cursor: pointer; transition: background-color var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-fast) ease; }
+.eye svg { width: 22px; height: 22px; }
+.eye:active { transform: scale(.9); background: var(--accent-soft); }
+.eye[aria-pressed="true"] { color: var(--accent); }
+@media (hover: hover) { .eye:hover { background: var(--accent-soft); color: var(--ink); } }

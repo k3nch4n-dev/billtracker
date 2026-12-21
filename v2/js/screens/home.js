@@ -3,7 +3,7 @@ import { baht, sum } from '../logic/money.js';
 import { monthLabel, effectiveDue } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { startOfDay } from '../logic/pay.js';
-import { dueTag, groupHref, payButton, swipeRow } from './common.js';
+import { dueTag, groupHref, payButton, swipeRow, eyeButton } from './common.js';
 import { syncBanner, syncLine } from './settings.js';
 
 function soonRow(s, groups, justPaid) {
@@ -39,7 +39,7 @@ export function render({ store, sync, justPaid = new Set() }) {
   const summary = html`
     <section class="summary" data-key="summary" aria-label="สรุปเดือนนี้">
       <div class="sum-top"><span>${monthLabel(now)}</span>${items.length ? html`<button type="button" class="linkbtn ${remaining ? '' : 'all-paid'}" data-action="close-month">ปิดรอบเดือน</button>` : ''}</div>
-      <div class="sum-big" data-count="${remaining}">${baht(remaining)}</div>
+      <div class="amount-row"><div class="sum-big" data-count="${remaining}">${baht(remaining)}</div>${items.length ? eyeButton() : ''}</div>
       <div class="sum-lbl">${remaining > 0 ? 'ยังต้องจ่ายเดือนนี้' : items.length ? 'จ่ายครบทุกบิลแล้ว' : 'ยังไม่มีบิล'}</div>
       ${items.length ? html`<div class="progress" role="progressbar" aria-label="จ่ายไปแล้ว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(ratio * 100)}"><i style="transform:scaleX(${ratio.toFixed(4)})"></i></div>
       <div class="sum-foot"><span>จ่ายแล้ว <b>${paidCount} จาก ${items.length}</b> บิล</span><span>ทั้งเดือน <b>${baht(total, { decimals: 0 })}</b></span></div>` : ''}
