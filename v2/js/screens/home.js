@@ -64,6 +64,7 @@ export function render({ store, sync, justPaid = new Set() }) {
 `;
 
   return html`<main class="screen" data-key="home">
+    <h1 class="sr-only">สมุดบัญชีบิล</h1>
     ${syncBanner(store, sync)}
     <div class="cols"><div>${summary}${soonList}</div><div>${groupList}</div></div>
     <button type="button" class="fab" data-action="add">+ เพิ่มบิล</button>

@@ -29,7 +29,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
   return html`<main class="screen" data-key="group">
     <a class="back" href="#/">‹ หน้าหลัก</a>
     <section class="panel">
-      <div class="sum-top"><span class="panel-title">${name}</span>${days.length ? dueTag(Math.min(...days), meta.due) : ''}</div>
+      <div class="sum-top"><h1 class="panel-title">${name}</h1>${days.length ? dueTag(Math.min(...days), meta.due) : ''}</div>
       ${metaLine ? html`<div class="sum-lbl">${metaLine}</div>` : ''}
       <div class="amount-lg" data-count="${sum(unpaid)}">${baht(sum(unpaid))}</div>
       <div class="sum-lbl">ยังต้องจ่าย จากทั้งกลุ่ม ${baht(sum(list))}</div>

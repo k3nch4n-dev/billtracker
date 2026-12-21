@@ -13,7 +13,7 @@ export function render({ store }) {
   const max = Math.max(...bars.map((b) => b.total), 1);
   return html`<main class="screen" data-key="history">
     <h1 class="title">ประวัติ</h1>
-    <div class="list"><div class="hbar" role="img" aria-label="ยอดบิลรายเดือน">
+    <div class="list"><div class="hbar" role="img" aria-label="${'ยอดบิลรายเดือน: ' + bars.map((b) => b.label + ' ' + baht(b.total, { decimals: 0 })).join(', ')}">
       ${bars.map((b) => html`<div class="${b.cur ? 'cur' : ''}"><i style="height:${Math.round((b.total / max) * 100)}px"></i>${b.label}</div>`)}
     </div></div>
     <div class="sec">รอบที่ปิดแล้ว<span>${history.length} เดือน</span></div>

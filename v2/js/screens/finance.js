@@ -12,28 +12,33 @@ export function render({ store }) {
   return html`<main class="screen" data-key="finance">
     <h1 class="title">การเงิน</h1>
     <div class="cols"><div>
-    <section class="panel">
-      <div class="sum-lbl">เงินพอจ่ายบิลที่เหลือไหม</div>
-      ${cash ? html`<div class="amount-lg ${left >= 0 ? 'good' : 'bad'}">${left >= 0 ? `พอ เหลือ ${baht(left, { decimals: 0 })}` : `ขาด ${baht(-left, { decimals: 0 })}`}</div>`
-        : html`<div class="amount-lg">ยังไม่ได้ใส่เงินที่มีตอนนี้</div><button type="button" class="btn primary" style="margin-top:12px" data-action="edit-finance">ใส่ตัวเลขการเงิน</button>`}
-      <div class="sum-foot"><span>มีอยู่ <b>${baht(cash, { decimals: 0 })}</b></span><span>สำรอง <b>${baht(buffer, { decimals: 0 })}</b></span><span>ต้องจ่าย <b>${baht(remaining, { decimals: 0 })}</b></span></div>
+    <section class="panel" aria-labelledby="fin-q">
+      <div class="sum-lbl" id="fin-q">เงินพอจ่ายบิลที่เหลือไหม</div>
+      ${cash ? html`<div class="amount-lg ${left >= 0 ? 'good' : 'bad'}">${left >= 0 ? `พอ เหลือ ${baht(left, { decimals: 0 })}` : `ขาด ${baht(-left, { decimals: 0 })}`}</div>
+      <dl class="figs">
+        <div><dt>มีอยู่</dt><dd>${baht(cash, { decimals: 0 })}</dd></div>
+        <div><dt>กันสำรอง</dt><dd>${baht(buffer, { decimals: 0 })}</dd></div>
+        <div><dt>ต้องจ่ายอีก</dt><dd>${baht(remaining, { decimals: 0 })}</dd></div>
+      </dl>`
+      : html`<p class="fin-empty">ใส่เงินที่มีตอนนี้ แล้วแอปจะบอกว่าพอจ่ายบิลที่เหลือ ${baht(remaining, { decimals: 0 })} ไหม</p>
+      <button type="button" class="btn primary" data-action="edit-finance">ใส่เงินที่มีตอนนี้</button>`}
     </section>
-    ${ratio !== null ? html`<section class="panel">
-      <div class="sum-top"><span>ภาระบิลต่อรายได้</span><b class="${ratio <= 40 ? 'tag ok' : ratio <= 50 ? 'tag soon' : 'tag late'}">${ratio}%</b></div>
-      <div class="meter"><i class="${ratio <= 40 ? 'ok' : ratio <= 50 ? '' : 'high'}" style="width:${Math.min(ratio, 100)}%"></i><u></u></div>
-      <div class="sum-lbl">เส้นดำคือ 40% ที่มักใช้เป็นเกณฑ์</div></section>` : ''}
+    ${ratio !== null ? html`<section class="panel" aria-labelledby="fin-ratio">
+      <div class="panel-row"><span class="sum-lbl" id="fin-ratio">ภาระบิลต่อรายได้</span><b class="${ratio <= 40 ? 'tag ok' : ratio <= 50 ? 'tag soon' : 'tag late'}">${ratio}%</b></div>
+      <div class="meter" aria-hidden="true"><i class="${ratio <= 40 ? 'ok' : ratio <= 50 ? '' : 'high'}" style="width:${Math.min(ratio, 100)}%"></i><u></u></div>
+      <div class="sum-lbl">ขีดบนแถบคือ 40% ที่มักใช้เป็นเกณฑ์</div></section>` : ''}
     </div><div>
-    <div class="sec">ตัวเลขของฉัน<span>แตะเพื่อแก้</span></div>
+    <h2 class="sec">ตัวเลขของฉัน<span>แตะเพื่อแก้</span></h2>
     <div class="list">
       <button type="button" class="kv" data-action="edit-finance"><span>เงินที่มีตอนนี้</span><b>${baht(cash, { decimals: 0 })}</b></button>
       <button type="button" class="kv" data-action="edit-finance"><span>เงินสำรองที่อยากเหลือไว้</span><b>${baht(buffer, { decimals: 0 })}</b></button>
       <button type="button" class="kv" data-action="edit-finance"><span>รายได้ต่อเดือน</span><b>${income ? baht(income, { decimals: 0 }) : '-'}</b></button>
     </div>
-    <div class="sec">ยอดบัตรรอบนี้<span>ยอดเต็ม / ขั้นต่ำ</span></div>
+    <h2 class="sec">ยอดบัตรรอบนี้<span>ยอดเต็ม / ขั้นต่ำ</span></h2>
     <div class="list">${cardNames.length ? cardNames.map((g) => {
       const c = (finance.cards || {})[g] || {};
       return html`<button type="button" class="kv" data-action="edit-group" data-group="${g}"><span>${g}</span><b>${c.full || c.min ? `${baht(c.full, { decimals: 0 })} / ${baht(c.min, { decimals: 0 })}` : 'ใส่ยอด'}</b></button>`;
-    }) : html`<div class="empty">ยังไม่มีกลุ่มที่ตั้งว่าเป็นบัตรเครดิต</div>`}</div>
+    }) : html`<div class="empty">ยังไม่มีบัตรเครดิต ตั้งได้ที่ "ตั้งค่ากลุ่ม" ในหน้ากลุ่มนั้น</div>`}</div>
     </div></div>
   </main>`;
 }
