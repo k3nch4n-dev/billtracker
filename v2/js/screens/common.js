@@ -23,9 +23,9 @@ export function payButton(ids, paidIds, name, justPaid = new Set()) {
   return html`<button type="button" class="pay done ${fresh ? 'just-paid' : ''}" data-key="pay" data-action="unpay" data-ids="${paidIds.join(',')}" data-name="${name}" aria-label="จ่ายแล้ว แตะเพื่อยกเลิก ${name}">${CHECK}</button>`;
 }
 
-/** แถวที่ปัดขวาเพื่อจ่ายได้ wrapper อยู่ตลอดเพื่อให้ DOM คงที่ระหว่างจ่าย/ยกเลิก */
-export function swipeRow(key, ids, name, rowHtml) {
-  return html`<div class="swipe" data-key="${key}" data-flip data-swipe="${ids.join(',')}" data-name="${name}">${ids.length ? html`<div class="swipe-bg" data-key="bg" aria-hidden="true">✓ จ่าย</div>` : ''}${rowHtml}</div>`;
+/** แถวที่ปัดขวาเพื่อจ่าย และปัดซ้ายเพื่อลบ (ถ้าให้ delId) wrapper อยู่ตลอดเพื่อให้ DOM คงที่ระหว่างจ่าย/ยกเลิก */
+export function swipeRow(key, ids, name, rowHtml, delId = '') {
+  return html`<div class="swipe" data-key="${key}" data-flip data-swipe="${ids.join(',')}" data-del="${delId}" data-name="${name}">${ids.length ? html`<div class="swipe-bg" data-key="bg" aria-hidden="true">✓ จ่าย</div>` : ''}${delId ? html`<div class="swipe-bg del" data-key="bg-del" aria-hidden="true">ลบ</div>` : ''}${rowHtml}</div>`;
 }
 
 /** ปุ่มรูปตา ซ่อน/แสดงยอดเงินทั้งแอป */

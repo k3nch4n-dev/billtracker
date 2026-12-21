@@ -40,11 +40,11 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
       <div class="headbtns">${unpaid.length > 1 ? html`<button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button>` : ''}<button type="button" class="btn quiet" data-action="edit-group" data-group="${name}">ตั้งค่ากลุ่ม</button></div>
     </section>
     ${!meta.due ? html`<button type="button" class="hintrow" data-action="edit-group" data-group="${name}">ยังไม่ได้ตั้งวันครบกำหนดของกลุ่มนี้ <span>ตั้งวันที่</span></button>` : ''}
-    <div class="sec">${list.length} รายการ<span>แตะชื่อเพื่อแก้ ปัดขวาเพื่อจ่าย</span></div>
+    <div class="sec">${list.length} รายการ<span>แตะชื่อเพื่อแก้ ปัดขวาจ่าย ปัดซ้ายลบ</span></div>
     <div class="list" data-key="items">${list.map((i) => swipeRow('i:' + i.id, i.paid ? [] : [i.id], i.name, html`<div data-key="row" class="row ${i.paid ? 'is-paid' : ''} ${justPaid.has(i.id) ? 'just-paid' : ''} ${justAdded.has(i.id) ? 'just-paid is-new' : ''}">
         <button type="button" class="row-mid" data-action="edit" data-id="${i.id}" aria-label="แก้ไข ${i.name}"><span class="row-name">${i.name}</span>${subLine(i)}</button>
         <div class="row-amt">${baht(i.amount)}</div>
-        ${payButton(i.paid ? [] : [i.id], [i.id], i.name, justPaid)}</div>`))}</div>
+        ${payButton(i.paid ? [] : [i.id], [i.id], i.name, justPaid)}</div>`, i.id))}</div>
     <button type="button" class="fab" data-action="add" data-group="${name}">+ เพิ่มบิล</button>
   </main>`;
 }

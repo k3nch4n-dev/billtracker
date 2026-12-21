@@ -123,6 +123,10 @@ a.row:active, .row:has(> a.row-mid:active) { background: var(--paper); }
   background: var(--paid); color: var(--on-paid); font-weight: 600; font-size: 14px; opacity: 0; transition: opacity var(--t-fast) ease; }
 .swipe.dragging .swipe-bg { opacity: .7; }
 .swipe.armed .swipe-bg { opacity: 1; }
+.swipe-bg.del { justify-content: flex-end; padding: 0 18px 0 0; background: var(--late); color: #fff; }
+.swipe.to-pay .swipe-bg.del, .swipe.to-del .swipe-bg:not(.del), .swipe:not(.dragging) .swipe-bg { opacity: 0; }
+.field textarea#f-note { font-family: inherit; font-size: 16px; min-height: 84px; line-height: 1.5; }
+.row-sub span { white-space: pre-line; }
 
 /* ---------- แถบแจ้ง ---------- */
 .notice { display: flex; gap: 10px; align-items: center; padding: 6px 6px 6px 14px; border-radius: var(--r-md); font-size: 13.5px; line-height: 1.5; margin-bottom: 8px; }

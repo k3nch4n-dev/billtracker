@@ -8,6 +8,7 @@ import { ICONS } from './ui/icons.js';
 import { enableSwipe } from './ui/swipe.js';
 import { morph, tweenCounts } from './ui/morph.js';
 import { setPaid, restorePaid } from './logic/pay.js';
+import { removeItem, restoreItem } from './logic/items.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { clearStatementAmounts } from './logic/card.js';
 import { monthLabel } from './logic/dates.js';
@@ -119,7 +120,16 @@ async function askCloseMonth() {
   });
 }
 
-enableSwipe(document.getElementById('app'), (ids, name) => pay(ids, true, name));
+enableSwipe(document.getElementById('app'), {
+  onPay: (ids, name) => pay(ids, true, name),
+  onDelete: (id) => {
+    const item = store.state.items.find((i) => i.id === id);
+    if (!item) return;
+    let removed = null;
+    store.update((st) => { removed = removeItem(st, id); });
+    toast(`ลบ "${item.name}" แล้ว`, { action: 'เลิกทำ', duration: UNDO_MS, onAction: () => store.update((st) => restoreItem(st, removed)) });
+  },
+});
 
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-action]');
