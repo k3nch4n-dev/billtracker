@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.0.0-preview.2';
+const VERSION = '2.0.0-preview.3';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -22,15 +22,23 @@ export function syncWarning(store, sync) {
 export function syncBanner(store, sync) {
   const w = syncWarning(store, sync);
   if (!w || store.storage.getItem(KEYS.bannerDismissed) === w) return '';
-  return html`<div class="notice warn" role="status"><p><a href="#/settings" style="color:inherit">${w}</a></p>
+  const tone = ['error', 'conflict'].includes(sync.status.state) ? 'error' : 'warn';
+  return html`<div class="notice ${tone}" data-key="banner" role="status"><a href="#/settings">${w}</a>
     <button type="button" data-action="dismiss-banner" data-text="${w}" aria-label="ปิดแถบเตือน">×</button></div>`;
+}
+
+/** บรรทัดสถานะซิงก์เล็กๆ ใต้ยอดรวม: เห็นตลอดว่าข้อมูลขึ้น GitHub แล้วหรือยัง */
+export function syncLine(store, sync) {
+  if (!store.getSyncConfig()) return '';
+  const st = statusLine(sync);
+  return html`<div class="syncline" data-key="syncline" aria-live="polite"><span class="dot ${sync.status.state}"></span><span>${st.title}${sync.status.state === 'ok' ? ' ' + st.time : ''}</span></div>`;
 }
 
 function statusLine(sync) {
   const s = sync.status;
   const t = s.at ? s.at.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) : '';
   switch (s.state) {
-    case 'ok': return { title: 'ซิงก์กับ GitHub แล้ว', sub: `ล่าสุด ${t} · LINE จะได้ยอดนี้` };
+    case 'ok': return { title: 'ซิงก์แล้ว', time: t, sub: `ล่าสุด ${t} LINE จะได้ยอดนี้` };
     case 'syncing': return { title: 'กำลังซิงก์...', sub: '' };
     case 'error': return { title: 'ซิงก์ไม่สำเร็จ', sub: s.message };
     case 'conflict': return { title: 'ข้อมูลไม่ตรงกัน', sub: 'กด "ซิงก์ตอนนี้" เพื่อเลือกว่าจะใช้ของฝั่งไหน' };
@@ -44,14 +52,14 @@ export function render({ store, sync }) {
   const st = statusLine(sync);
   const w = syncWarning(store, sync);
   const theme = store.storage.getItem(KEYS.theme) || 'auto';
-  return html`<main class="screen">
+  return html`<main class="screen" data-key="settings">
     <h1 class="title">ตั้งค่า</h1>
-    ${w ? html`<div class="notice warn"><p>${w}</p></div>` : ''}
+    ${w ? html`<div class="notice ${['error', 'conflict'].includes(sync.status.state) ? 'error' : 'warn'}"><a>${w}</a></div>` : ''}
     <section class="panel">
       <div style="display:flex;gap:12px;align-items:center"><span class="dot ${sync.status.state}"></span>
-        <div style="flex:1"><b>${st.title}</b>${st.sub ? html`<div class="sum-lbl">${st.sub}</div>` : ''}</div></div>
+        <div style="flex:1"><b>${st.title === 'ซิงก์แล้ว' ? 'ซิงก์กับ GitHub แล้ว' : st.title}</b>${st.sub ? html`<div class="sum-lbl">${st.sub}</div>` : ''}</div></div>
       ${x ? html`<div class="sum-lbl" style="margin-top:8px">repo ${x.owner}/${x.repo}</div>
-      <div class="btnrow"><button type="button" class="btn quiet" data-action="sync-now">ซิงก์ตอนนี้</button>
+      <div class="btnrow"><button type="button" class="btn quiet" data-action="sync-now" aria-busy="${sync.status.state === 'syncing'}">${sync.status.state === 'syncing' ? 'กำลังซิงก์...' : 'ซิงก์ตอนนี้'}</button>
         <button type="button" class="btn quiet" data-action="force-pull">ดึงจาก GitHub มาทับ</button></div>` : ''}
     </section>
     <div class="sec">การแสดงผล</div>

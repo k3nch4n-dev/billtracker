@@ -1,3 +1,5 @@
+/* ทุกค่าขอบมน สี และเวลา มาจาก tokens.css */
+
 /* ---------- แถบเมนู ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex;
@@ -7,92 +9,143 @@
 }
 .tabbar a {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: var(--tap); font-size: 11px; color: var(--soft); text-decoration: none;
+  min-height: var(--tap); font-size: 11px; color: var(--soft); text-decoration: none; border-radius: var(--r-md);
+  transition: color var(--t-fast) ease;
 }
+.tabbar a:active svg { transform: scale(.9); }
+.tabbar svg { width: 24px; height: 24px; transition: transform var(--t-fast) ease; }
 .tabbar a[aria-current="page"] { color: var(--accent); font-weight: 600; }
-.tabbar svg { width: 24px; height: 24px; }
 @media (min-width: 960px) {
   .tabbar { top: 0; right: auto; width: 220px; height: auto; flex-direction: column; justify-content: flex-start;
     gap: 4px; padding: 32px 12px; border-top: 0; border-right: 1px solid var(--line); }
-  .tabbar a { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; font-size: 15px; border-radius: var(--r-sm); }
+  .tabbar a { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; font-size: 15px; }
   .tabbar a[aria-current="page"] { background: var(--accent-soft); }
 }
 
-/* ---------- การ์ดสรุป ---------- */
+/* ---------- ยอดสรุป: อยู่บนพื้นหน้า ไม่ใส่กล่อง เพราะเป็นสิ่งสำคัญที่สุดของหน้า ---------- */
+.summary { padding: 8px 4px 4px; }
+.sum-top { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); font-size: 14px; color: var(--soft); }
+.sum-big { font-size: 44px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.sum-lbl { font-size: 14px; color: var(--soft); }
+.progress { position: relative; height: 8px; border-radius: var(--r-pill); background: var(--line); margin: 16px 0 10px; overflow: hidden; }
+.progress i { position: absolute; inset: 0; background: var(--paid-fill); border-radius: inherit; transform-origin: left; transition: transform 420ms var(--ease-out); }
+.sum-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--soft); }
+.sum-foot b { color: var(--ink); font-weight: 600; }
+.syncline { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--soft); min-height: 20px; }
+.linkbtn { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 8px; margin-right: -8px; border: 0; border-radius: var(--r-md);
+  background: none; color: var(--accent); font-weight: 600; cursor: pointer; transition: background-color var(--t-fast) ease; }
+.linkbtn:active { background: var(--accent-soft); }
+.linkbtn.all-paid { color: var(--paid); }
+.quietlink { display: flex; justify-content: center; align-items: center; min-height: var(--tap); margin-top: 16px; color: var(--soft); font-size: 13.5px; text-decoration: none; }
+.quietlink span { color: var(--accent); font-weight: 600; margin-left: 4px; }
+
+/* กล่องสรุปในหน้ากลุ่ม/การเงิน */
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; }
 .panel + .panel { margin-top: 12px; }
-.sum-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--soft); }
-.sum-big { font-size: 38px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin-top: 2px; }
-.sum-lbl { font-size: 13px; color: var(--soft); }
-.sum-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--soft); flex-wrap: wrap; }
-.sum-foot b { color: var(--ink); font-weight: 600; }
-.ribbon { display: flex; gap: 2px; height: 12px; margin: 14px 0 8px; }
-.ribbon i { display: block; min-width: 3px; border-radius: 3px; background: var(--line); }
-.ribbon i.paid { background: var(--paid); }
-.linkbtn { background: none; border: 0; padding: 10px 4px; margin: -10px -4px; color: var(--accent); font-weight: 600; cursor: pointer; }
+.panel-title { font-size: 21px; font-weight: 700; color: var(--ink); }
+.amount-lg { font-size: 30px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; margin-top: 8px; }
+.amount-lg.good { color: var(--paid); } .amount-lg.bad { color: var(--late); }
 
 /* ---------- หัวข้อส่วน ---------- */
-.sec { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 4px 8px; font-size: 15px; font-weight: 600; }
+.sec { display: flex; justify-content: space-between; align-items: baseline; margin: 24px 4px 8px; font-size: 15px; font-weight: 600; }
 .sec span { font-size: 12.5px; color: var(--soft); font-weight: 400; }
 
 /* ---------- รายการ ---------- */
-.list { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.list { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.list > * + * { border-top: 1px solid var(--line); }
 .row {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 12px 14px;
-  border: 0; background: none; text-align: left; text-decoration: none; color: inherit;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px;
+  border: 0; background: var(--card); text-align: left; text-decoration: none; color: inherit;
+  transition: background-color var(--t-base) ease;
 }
-a.row, button.row { cursor: pointer; }
-a.row:active, button.row:active { background: var(--paper); }
+a.row, .row > a.row-mid { cursor: pointer; }
+.row > a.row-mid { color: inherit; text-decoration: none; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+a.row:active, .row:has(> a.row-mid:active) { background: var(--paper); }
+@media (hover: hover) {
+  a.row:hover, .row:has(> a.row-mid:hover) { background: var(--paper); }
+}
 .row-mid { flex: 1; min-width: 0; }
-.row-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-sub { font-size: 12.5px; color: var(--soft); margin-top: 1px; }
-.row-amt { font-size: 15px; font-weight: 600; text-align: right; flex: none; }
+.row-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--t-base) ease; }
+.row-sub { font-size: 12.5px; color: var(--soft); margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.row-amt { font-size: 15px; font-weight: 600; text-align: right; flex: none; min-width: 64px; transition: color var(--t-base) ease; }
 .row.is-paid .row-name, .row.is-paid .row-amt { color: var(--soft); }
-.chev { color: var(--soft); opacity: .6; font-size: 20px; flex: none; }
-.gicon { width: 36px; height: 36px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
-.mini { height: 4px; background: var(--line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
-.mini i { display: block; height: 100%; background: var(--paid); }
-.empty { padding: 28px 18px; text-align: center; color: var(--soft); font-size: 14px; }
+.row.just-paid { animation: paid-flash 700ms ease-out; }
+@keyframes paid-flash { from { background: var(--paid-soft); } to { background: var(--card); } }
+.chev { color: var(--soft); font-size: 20px; flex: none; }
+.bar { height: 4px; background: var(--line); border-radius: var(--r-pill); margin-top: 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--paid-fill); border-radius: inherit; transform-origin: left; transition: transform 420ms var(--ease-out); }
+.empty { padding: 28px 18px; text-align: center; color: var(--soft); font-size: 14px; line-height: 1.7; }
 
-.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 20px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: var(--r-pill); }
 .tag.late { background: var(--late-soft); color: var(--late); }
 .tag.soon { background: var(--soon-soft); color: var(--soon); }
 .tag.ok { background: var(--paid-soft); color: var(--paid); }
-.tag.info { background: var(--accent-soft); color: var(--accent); }
 
 .kv { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 12px 14px; font-size: 15px; }
 .kv > span { color: var(--soft); }
 
 /* ---------- ปุ่ม ---------- */
-.btn { min-height: 48px; padding: 0 16px; border-radius: 13px; border: 1px solid transparent; font-weight: 600; font-size: 15px; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; transition: transform .12s ease; }
+.btn { min-height: 48px; padding: 0 16px; border-radius: var(--r-md); border: 1px solid transparent; font-weight: 600; font-size: 15px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform var(--t-fast) ease, background-color var(--t-base) ease, opacity var(--t-base) ease; }
 .btn:active { transform: scale(.97); }
-.btn:disabled { opacity: .5; }
+.btn:disabled, .btn[aria-busy="true"] { opacity: .55; cursor: default; transform: none; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); }
-.btn.quiet { background: var(--paper); border-color: var(--line); }
-.btn.danger { background: none; border-color: var(--late); color: var(--late); }
+.btn.quiet { background: var(--card); border-color: var(--line); }
+.btn.pay-all { background: var(--paid); color: var(--on-paid); }
+@media (hover: hover) {
+  .btn.quiet:hover { background: var(--paper); }
+  .btn.primary:hover, .btn.pay-all:hover { filter: brightness(1.06); }
+}
 .btnrow { display: flex; gap: 8px; margin-top: 14px; }
 .btnrow .btn { flex: 1; }
+.headbtns { display: flex; margin-top: 14px; }
+.headbtns .btn { flex: 1; }
 .back { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 4px; color: var(--accent); font-weight: 600; text-decoration: none; }
 
+/* ปุ่มจ่าย: เส้นขอบ → พื้นเขียวอ่อนพร้อม ✓ เมื่อจ่ายแล้ว */
+.pay { flex: none; position: relative; width: 68px; min-height: var(--tap); border-radius: var(--r-md); border: 1.5px solid var(--paid);
+  background: var(--card); color: var(--paid); font-weight: 600; font-size: 14px; cursor: pointer;
+  transition: transform var(--t-fast) ease, background-color var(--t-base) ease, border-color var(--t-base) ease, color var(--t-base) ease; }
+.pay:active { transform: scale(.92); }
+.pay.done { border-color: transparent; background: var(--paid-soft); }
+.pay svg { width: 20px; height: 20px; vertical-align: middle; }
+.pay.just-paid svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw-check 320ms var(--ease-out) 60ms forwards; }
+@keyframes draw-check { to { stroke-dashoffset: 0; } }
+@media (hover: hover) { .pay:not(.done):hover { background: var(--paid-soft); } }
+
+/* ---------- ปัดเพื่อจ่าย ---------- */
+.swipe { position: relative; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.swipe a { -webkit-user-drag: none; }
+.swipe > .row { position: relative; transition: transform var(--t-base) var(--ease-out), background-color var(--t-base) ease; }
+.swipe.dragging > .row { transition: none; }
+.swipe-bg { position: absolute; inset: 0; display: flex; align-items: center; gap: 6px; padding-left: 18px;
+  background: var(--paid); color: var(--on-paid); font-weight: 600; font-size: 14px; opacity: 0; transition: opacity var(--t-fast) ease; }
+.swipe.dragging .swipe-bg { opacity: .7; }
+.swipe.armed .swipe-bg { opacity: 1; }
+
 /* ---------- แถบแจ้ง ---------- */
-.notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; margin-bottom: 12px; }
+.notice { display: flex; gap: 10px; align-items: center; padding: 6px 6px 6px 14px; border-radius: var(--r-md); font-size: 13.5px; line-height: 1.5; margin-bottom: 8px; }
 .notice.warn { background: var(--soon-soft); color: var(--soon); }
-.notice.info { background: var(--accent-soft); color: var(--ink); }
-.notice p { margin: 0; flex: 1; }
-.notice button { background: none; border: 0; color: inherit; min-width: var(--tap); min-height: var(--tap); margin: -12px -10px -12px 0; font-size: 18px; cursor: pointer; }
+.notice.error { background: var(--late-soft); color: var(--late); }
+.notice a { color: inherit; font-weight: 600; text-decoration: none; flex: 1; padding: 6px 0; }
+.notice button { flex: none; background: none; border: 0; color: inherit; width: var(--tap); height: var(--tap); border-radius: var(--r-md); font-size: 18px; cursor: pointer; }
+.notice button:active { background: rgba(0,0,0,.06); }
 
-.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--soft); }
-.dot.ok { background: var(--paid); } .dot.error, .dot.conflict { background: var(--late); } .dot.syncing { background: var(--soon); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--soft); }
+.dot.ok { background: var(--paid-fill); }
+.dot.error, .dot.conflict { background: var(--late); }
+.dot.syncing { background: var(--soon); animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { from { opacity: 1; } to { opacity: .3; } }
 
-.seg { display: flex; background: var(--line); border-radius: 11px; padding: 3px; }
-.seg button { flex: 1; min-height: 40px; border: 0; background: none; border-radius: 9px; color: var(--soft); cursor: pointer; }
+.seg { display: flex; background: var(--line); border-radius: var(--r-md); padding: 3px; }
+.seg button { flex: 1; min-height: 40px; border: 0; background: none; border-radius: calc(var(--r-md) - 3px); color: var(--soft); cursor: pointer;
+  transition: background-color var(--t-base) ease, color var(--t-base) ease; }
 .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 
-.meter { position: relative; height: 10px; border-radius: 5px; background: var(--line); margin: 10px 0 6px; overflow: hidden; }
+.meter { position: relative; height: 10px; border-radius: var(--r-pill); background: var(--line); margin: 10px 0 6px; overflow: hidden; }
 .meter i { position: absolute; inset: 0 auto 0 0; background: var(--soon); }
-.meter i.ok { background: var(--paid); } .meter i.high { background: var(--late); }
+.meter i.ok { background: var(--paid-fill); } .meter i.high { background: var(--late); }
 .meter u { position: absolute; top: 0; bottom: 0; left: 40%; width: 2px; background: var(--ink); }
 
 .hbar { display: flex; align-items: flex-end; gap: 10px; height: 140px; padding: 16px 16px 10px; }
@@ -101,51 +154,36 @@ a.row:active, button.row:active { background: var(--paper); }
 .hbar .cur i { background: var(--accent); }
 
 /* ---------- sheet ด้านล่าง ---------- */
-.scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; transition: opacity .2s ease; }
+.scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); opacity: 0; transition: opacity var(--t-base) ease; }
 .scrim.open { opacity: 1; }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 520px; margin: 0 auto; max-height: 90vh; overflow: auto;
-  background: var(--paper); border-radius: 22px 22px 0 0; padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
-  transform: translateY(100%); transition: transform .3s cubic-bezier(.32,.72,0,1);
+  background: var(--paper); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
+  transform: translateY(100%); transition: transform 200ms ease-in;
 }
-.sheet.open { transform: none; }
-.sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.sheet.open { transform: none; transition: transform 340ms var(--ease-out); }
+.sheet .grab { width: 38px; height: 5px; border-radius: var(--r-pill); background: var(--line); margin: 0 auto 12px; }
 .sheet h2 { font-size: 18px; margin: 0 0 8px; }
-.sheet p { margin: 0 0 12px; color: var(--soft); font-size: 14px; }
+.sheet p { margin: 0 0 12px; color: var(--soft); font-size: 14px; white-space: pre-line; line-height: 1.7; }
 @media (min-width: 960px) {
-  .sheet { top: 50%; bottom: auto; border-radius: 22px; transform: translateY(-40%); opacity: 0; transition: transform .2s ease, opacity .2s ease; max-width: 440px; }
-  .sheet.open { transform: translateY(-50%); opacity: 1; }
+  .sheet { top: 50%; bottom: auto; border-radius: var(--r-lg); max-width: 440px; opacity: 0; transform: translateY(-46%) scale(.98);
+    transition: transform 160ms ease-in, opacity 160ms ease-in; }
+  .sheet.open { opacity: 1; transform: translateY(-50%); transition: transform 240ms var(--ease-out), opacity 240ms ease; }
   .sheet .grab { display: none; }
 }
 
 /* ---------- toast ---------- */
 .toast {
   position: fixed; left: 14px; right: 14px; bottom: calc(var(--tabbar-h) + 12px); z-index: 30; max-width: 492px; margin: 0 auto;
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px;
-  background: var(--toast); color: #fff; font-size: 14px; opacity: 0; transform: translateY(8px); pointer-events: none;
-  transition: opacity .2s ease, transform .2s ease;
+  display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; min-height: 52px; border-radius: var(--r-md);
+  background: var(--toast); color: #fff; font-size: 14px; opacity: 0; transform: translateY(12px); pointer-events: none;
+  transition: opacity 160ms ease-in, transform 160ms ease-in;
 }
-.toast.show { opacity: 1; transform: none; pointer-events: auto; }
+.toast.show { opacity: 1; transform: none; pointer-events: auto; transition: opacity var(--t-base) ease, transform 300ms var(--ease-out); }
 .toast span { flex: 1; }
-.toast button { background: none; border: 0; color: #9DB4FF; font-weight: 600; min-height: var(--tap); padding: 0 8px; cursor: pointer; }
-.notice a { color: var(--accent); font-weight: 600; }
-
-/* ---------- ปุ่มจ่าย และการปัด ---------- */
-.list > * + * { border-top: 1px solid var(--line); }
-.pay { flex: none; min-width: 64px; min-height: var(--tap); padding: 0 12px; border-radius: var(--r-sm); border: 1.5px solid var(--paid);
-  background: var(--card); color: var(--paid); font-weight: 600; font-size: 14px; cursor: pointer; transition: transform .12s ease, background-color .15s ease; }
-.pay:active { transform: scale(.94); }
-.pay.done { border-color: transparent; background: var(--paid-soft); }
-.row > a.row-mid { color: inherit; text-decoration: none; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
-.swipe { position: relative; overflow: hidden; touch-action: pan-y; }
-.swipe > .row { position: relative; background: var(--card); transition: transform .22s cubic-bezier(.32,.72,0,1); }
-.swipe.dragging > .row { transition: none; }
-.swipe-bg { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 18px; gap: 6px;
-  background: var(--paid); color: #fff; font-weight: 600; font-size: 14px; opacity: .75; transition: opacity .15s ease; }
-.swipe.armed .swipe-bg { opacity: 1; }
-.headbtns { display: flex; gap: 8px; margin-top: 12px; }
-.headbtns .btn { flex: 1; }
-.btn.pay-all { background: var(--paid); color: #fff; }
-.close-link.all-paid { color: var(--paid); }
-.sheet p { white-space: pre-line; line-height: 1.7; }
-.swipe a, .swipe { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.toast button { background: none; border: 0; color: #9DB4FF; font-weight: 600; min-height: var(--tap); padding: 0 12px; border-radius: var(--r-md); cursor: pointer; }
+.toast button:active { background: rgba(255,255,255,.1); }
+/* เวลาที่เหลือให้เลิกทำ */
+.toast .timer { position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px; border-radius: var(--r-pill); background: rgba(255,255,255,.25); transform-origin: left; }
+.toast.show .timer { animation: shrink linear forwards; animation-duration: var(--undo-ms, 6000ms); }
+@keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }

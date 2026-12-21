@@ -7,10 +7,14 @@ body {
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .screen { max-width: 520px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(var(--tabbar-h) + 32px); }
-h1.title { font-size: 24px; font-weight: 700; margin: 6px 4px 12px; }
+h1.title { font-size: 26px; font-weight: 700; margin: 6px 4px 12px; }
 .muted { color: var(--soft); }
 .num { font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+/* ลดการเคลื่อนไหว: ไม่มีการเลื่อน/ย่อขยาย เหลือแค่สีและความทึบที่บอกสถานะ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-property: opacity, color, background-color, border-color !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+  .dot.syncing { animation: none; opacity: .6; }
+}
 
 /* จอกว้าง: เมนูไปอยู่ซ้าย เนื้อหาหน้าหลักแบ่ง 2 คอลัมน์ */
 @media (min-width: 960px) {

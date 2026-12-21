@@ -7,7 +7,7 @@ export function enableSwipe(root, onSwipe) {
   root.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const wrap = e.target.closest('.swipe[data-swipe]');
-    if (!wrap || e.target.closest('button')) return;
+    if (!wrap || !wrap.dataset.swipe || e.target.closest('button')) return;
     st = { wrap, row: wrap.querySelector('.row'), x: e.clientX, y: e.clientY, dx: 0, active: false, id: e.pointerId };
   });
 

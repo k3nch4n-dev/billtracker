@@ -3,25 +3,31 @@
   --paper: #F5F6F3;
   --card: #FFFFFF;
   --ink: #17191C;
-  --soft: #6E737A;
+  --soft: #646970;
   --line: #E3E5E1;
   --accent: #3D6AF2;
   --accent-ink: #FFFFFF;
   --accent-soft: #E9EEFE;
-  --paid: #1F9D6C;
+  --paid: #177A55;        /* ตัวหนังสือ/ปุ่มสีเขียว ผ่าน 4.5:1 */
+  --paid-fill: #1F9D6C;   /* แถบความคืบหน้า ไม่ใช่ตัวหนังสือ */
+  --on-paid: #FFFFFF;
   --paid-soft: #E4F4EC;
-  --soon: #B86E0B;
+  --soon: #8A5300;
   --soon-soft: #FCF1DF;
-  --late: #C8402F;
+  --late: #B23A2B;
   --late-soft: #FBE7E4;
   --scrim: rgba(18, 20, 24, .42);
   --bar-bg: rgba(255, 255, 255, .94);
   --toast: #1E2126;
 
   --font: 'IBM Plex Sans Thai', system-ui, sans-serif;
-  --r-lg: 20px;
-  --r-md: 16px;
-  --r-sm: 12px;
+  /* ขอบมนมี 3 ขนาดเท่านั้น */
+  --r-lg: 18px;   /* กล่องรายการ, sheet */
+  --r-md: 12px;   /* ปุ่ม, แถบแจ้ง, toast */
+  --r-pill: 999px; /* ป้ายสถานะ */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 140ms;
+  --t-base: 220ms;
   --tap: 44px;
   --tabbar-h: calc(60px + env(safe-area-inset-bottom));
 }
@@ -30,13 +36,13 @@
   :root:not([data-theme="light"]) {
     --paper: #111214; --card: #1A1B1E; --ink: #EDEEEF; --soft: #8B8F94; --line: #2A2C30;
     --accent: #7C9CFF; --accent-ink: #0E1430; --accent-soft: #1B2036;
-    --paid: #3FCB93; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
+    --paid: #3FCB93; --paid-fill: #3FCB93; --on-paid: #111214; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
     --late: #F07A6B; --late-soft: #3A1A16; --scrim: rgba(0, 0, 0, .6); --bar-bg: rgba(26, 27, 30, .94); --toast: #2B2E34;
   }
 }
 :root[data-theme="dark"] {
   --paper: #111214; --card: #1A1B1E; --ink: #EDEEEF; --soft: #8B8F94; --line: #2A2C30;
   --accent: #7C9CFF; --accent-ink: #0E1430; --accent-soft: #1B2036;
-  --paid: #3FCB93; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
+  --paid: #3FCB93; --paid-fill: #3FCB93; --on-paid: #111214; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
   --late: #F07A6B; --late-soft: #3A1A16; --scrim: rgba(0, 0, 0, .6); --bar-bg: rgba(26, 27, 30, .94); --toast: #2B2E34;
 }
