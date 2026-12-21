@@ -260,3 +260,21 @@ button.kv:active, .list > button.row:active { background: var(--paper); }
 .syncstate { display: flex; gap: 12px; align-items: center; }
 .syncstate > div { flex: 1; }
 .row-sub.warn { color: var(--soon); }
+
+/* ---------- หน้าการเงิน: จังหวะระยะห่าง 4/8/16 ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+h1.panel-title { margin: 0; }
+h2.sec { margin: 24px 4px 8px; }
+.panel .amount-lg { margin: 4px 0 0; }
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.figs dt { font-size: 12.5px; color: var(--soft); }
+.figs dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fin-empty { margin: 6px 0 16px; font-size: 15px; line-height: 1.6; }
+.panel-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.panel .meter { margin: 14px 0 8px; }
+/* คอลัมน์ขวาบนเดสก์ท็อปเริ่มที่ขอบบนเดียวกับคอลัมน์ซ้าย */
+@media (min-width: 960px) { .cols > div > .sec:first-child { margin-top: 0; } }
+
+/* ---------- a11y ---------- */
+.seg button { min-height: var(--tap); color: var(--ink); }
+.toast.paused .timer { animation-play-state: paused; }

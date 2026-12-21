@@ -14,6 +14,9 @@ export function openSheet(content, { onClose, label = '' } = {}) {
   if (label) sheet.setAttribute('aria-label', label);
   sheet.innerHTML = html`<div class="grab" aria-hidden="true"></div>${content}`.toString();
   document.body.append(scrim, sheet);
+  // ให้โฟกัสวนอยู่ใน sheet: ซ่อนเนื้อหาข้างหลังจากคีย์บอร์ดและโปรแกรมอ่านหน้าจอ
+  const app = document.getElementById('app');
+  if (app) app.inert = true;
   const prevFocus = document.activeElement;
   requestAnimationFrame(() => {
     scrim.classList.add('open');
@@ -29,11 +32,21 @@ export function openSheet(content, { onClose, label = '' } = {}) {
     scrim.classList.remove('open');
     sheet.classList.remove('open');
     document.removeEventListener('keydown', onKey);
+    if (app && !document.querySelector('.sheet.open')) app.inert = false;
     setTimeout(() => { scrim.remove(); sheet.remove(); }, 320);
     if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
     onClose && onClose(result);
   }
-  const onKey = (e) => { if (e.key === 'Escape') close(null); };
+  const onKey = (e) => {
+    if (e.key === 'Escape') { close(null); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...sheet.querySelectorAll('button, input, select, textarea, a[href], summary')].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    else if (!sheet.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+  };
   document.addEventListener('keydown', onKey);
   scrim.addEventListener('click', () => close(null));
   return { sheet, close };
