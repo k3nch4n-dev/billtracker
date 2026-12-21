@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -62,6 +62,7 @@ export function render({ store, sync }) {
       ${x ? html`<div class="sum-lbl" style="margin-top:8px">repo ${x.owner}/${x.repo}${x.expires ? ` · token ใช้ได้ถึง ${new Date(x.expires + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>
       <div class="btnrow"><button type="button" class="btn quiet" data-action="sync-now" aria-busy="${sync.status.state === 'syncing'}">${sync.status.state === 'syncing' ? 'กำลังซิงก์...' : 'ซิงก์ตอนนี้'}</button>
         <button type="button" class="btn quiet" data-action="sync-setup">แก้การตั้งค่า</button></div>
+      <button type="button" class="linkbtn" style="margin-top:10px" data-action="sync-share">ส่งการตั้งค่าซิงก์ไปเครื่องอื่น</button>
       <button type="button" class="linkbtn" style="margin-top:10px" data-action="force-pull">ดึงข้อมูลจาก GitHub มาทับเครื่องนี้</button>`
       : html`<div class="btnrow"><button type="button" class="btn primary" data-action="sync-setup">ตั้งค่าซิงก์</button></div>`}
     </section>

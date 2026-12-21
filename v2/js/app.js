@@ -15,7 +15,7 @@ import { clearStatementAmounts } from './logic/card.js';
 import { monthLabel } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
 import { openItemForm, openGroupForm } from './screens/forms.js';
-import { openSyncForm, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
+import { openSyncForm, openShareSync, takeSetupFromUrl, applySetupFromLink, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
 import * as home from './screens/home.js';
 import * as group from './screens/group.js';
 import * as history from './screens/history.js';
@@ -144,6 +144,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'edit') { const item = store.state.items.find((i) => i.id === el.dataset.id); if (item) openItemForm(formCtx, { item }); }
   if (a === 'edit-group') openGroupForm(formCtx, el.dataset.group, (newName) => { if (location.hash.startsWith('#/group/')) location.hash = '#/group/' + encodeURIComponent(newName); });
   if (a === 'sync-setup') openSyncForm(formCtx);
+  if (a === 'sync-share') openShareSync(formCtx);
   if (a === 'backup-file') saveBackupFile(formCtx);
   if (a === 'backup-copy') copyBackup(formCtx);
   if (a === 'restore') openRestoreForm(formCtx);
@@ -191,8 +192,10 @@ window.addEventListener('hashchange', () => {
 window.addEventListener('online', () => sync.run());
 window.addEventListener('offline', () => sync.run());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync.run(); });
+const setupFromLink = takeSetupFromUrl();
 render();
-sync.run();
+if (setupFromLink !== null) applySetupFromLink(formCtx, setupFromLink);
+else sync.run();
 hideSplash();
 
 // หน้าโหลด: รอฟอนต์ (ไม่เกิน 1.5 วิ) และโชว์อย่างน้อยครึ่งวินาทีนับจากเปิดหน้า จะได้ไม่กะพริบ
