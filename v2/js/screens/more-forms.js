@@ -5,8 +5,10 @@ import { toast } from '../ui/toast.js';
 import { baht } from '../logic/money.js';
 import { makeBackup, parseBackup, describeBackup, backupFileName } from '../logic/backup.js';
 import { field, readForm, showErrors } from './forms.js';
+import { encodeSetup, decodeSetup, setupLink } from '../logic/setupcode.js';
 
 /* ---------- ตั้งค่าซิงก์ ---------- */
+const CODE_HINT = 'ได้จากปุ่ม "ส่งการตั้งค่าซิงก์ไปเครื่องอื่น" ในเครื่องที่ซิงก์อยู่แล้ว วางแล้วจะซิงก์ทันที';
 export function openSyncForm(ctx) {
   const { store, sync } = ctx;
   const cur = store.getSyncConfig() || JSON.parse(store.storage.getItem('gh_sync_cfg_v1') || 'null') || {};
@@ -14,6 +16,7 @@ export function openSyncForm(ctx) {
     <form class="form" novalidate>
       <h2>ซิงก์กับ GitHub</h2>
       <p>ข้อมูลจะเก็บเป็นไฟล์ data.json ใน repo ส่วนตัว LINE จะอ่านยอดจากไฟล์นี้ token เก็บในเครื่องนี้เท่านั้น</p>
+      ${field('code', 'มีรหัสจากเครื่องอื่น? วางตรงนี้', html`<input id="f-code" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="BT1-...">`, CODE_HINT)}
       ${field('owner', 'ชื่อผู้ใช้ GitHub', html`<input id="f-owner" name="owner" autocomplete="off" autocapitalize="off" value="${cur.owner || ''}" placeholder="เช่น k3nch4n-dev">`)}
       ${field('repo', 'ชื่อ repository', html`<input id="f-repo" name="repo" autocomplete="off" autocapitalize="off" value="${cur.repo || ''}" placeholder="เช่น billtracker-data">`)}
       ${field('token', 'Personal Access Token', html`<input id="f-token" name="token" type="password" autocomplete="off" placeholder="${cur.token ? 'ว่างไว้ = ใช้ token เดิม' : 'github_pat_...'}">`, cur.token ? 'มี token อยู่แล้ว ใส่ใหม่เฉพาะตอนต่ออายุ' : '')}
@@ -21,10 +24,22 @@ export function openSyncForm(ctx) {
       <div class="btnrow"><button type="submit" class="btn primary">บันทึกและซิงก์</button></div>
     </form>`, { label: 'ซิงก์กับ GitHub' });
   const form = sheet.querySelector('form');
+  let pasted = null;
+  form.elements.code.addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    pasted = decodeSetup(v);
+    if (!v) { showErrors(form, {}, { code: CODE_HINT }); return; }
+    if (!pasted) { showErrors(form, { code: 'รหัสไม่ถูกต้อง ลองคัดลอกใหม่อีกครั้ง' }, { code: CODE_HINT }); return; }
+    showErrors(form, {}, { code: CODE_HINT });
+    form.elements.owner.value = pasted.owner;
+    form.elements.repo.value = pasted.repo;
+    form.elements.expires.value = pasted.expires;
+    form.requestSubmit();
+  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = readForm(form);
-    const cfg = { owner: v.owner.trim(), repo: v.repo.trim(), token: v.token.trim() || cur.token || '', expires: v.expires || '' };
+    const cfg = { owner: v.owner.trim(), repo: v.repo.trim(), token: v.token.trim() || (pasted && pasted.token) || cur.token || '', expires: v.expires || '' };
     const errors = {};
     if (!cfg.owner) errors.owner = 'ใส่ชื่อผู้ใช้ GitHub';
     if (!cfg.repo) errors.repo = 'ใส่ชื่อ repository';
@@ -38,6 +53,60 @@ export function openSyncForm(ctx) {
     if (sync.status.state === 'ok') { close(); toast('ซิงก์เรียบร้อย'); }
     else showErrors(form, { [sync.status.message.includes('token') ? 'token' : 'repo']: sync.status.message });
   });
+}
+
+/* ---------- ส่งการตั้งค่าซิงก์ไปเครื่องอื่น ---------- */
+export function openShareSync(ctx) {
+  const cfg = ctx.store.getSyncConfig();
+  if (!cfg) return;
+  const code = encodeSetup(cfg);
+  const link = setupLink(location.href, cfg);
+  const { sheet } = openSheet(html`
+    <div class="form">
+      <h2>ส่งการตั้งค่าซิงก์ไปเครื่องอื่น</h2>
+      <p>ใช้ตอนเพิ่มแอปบนหน้าจอโฮมใหม่ หรือเปิดในเครื่องอื่น ไม่ต้องพิมพ์ token เอง</p>
+      <div class="notice warn"><a>รหัสนี้มี token อยู่ข้างใน ใครได้ไปก็แก้ข้อมูลบิลได้ ส่งให้ตัวเองเท่านั้น และอย่าโพสต์ในกลุ่ม</a></div>
+      <p><b>แอปบนหน้าจอโฮม:</b> กด "คัดลอกรหัส" แล้วเปิดแอป ไปที่ ตั้งค่า &gt; ตั้งค่าซิงก์ แล้ววางรหัสในช่องบนสุด ถ้าใช้การแจ้งเตือน กด "เปิดแจ้งเตือน" ในแอปนั้นอีกครั้ง เพราะ iPhone ให้แต่ละการติดตั้งขออนุญาตเอง</p>
+      <p><b>เครื่องอื่น:</b> กด "แชร์ลิงก์" ส่งเข้าแชต LINE ของตัวเอง แล้วเปิดลิงก์ในเครื่องนั้น</p>
+      <div class="btnrow"><button type="button" class="btn primary" data-share="code">คัดลอกรหัส</button>
+        <button type="button" class="btn quiet" data-share="link">แชร์ลิงก์</button></div>
+    </div>`, { label: 'ส่งการตั้งค่าซิงก์ไปเครื่องอื่น' });
+  const copy = async (text, msg) => {
+    try { await navigator.clipboard.writeText(text); toast(msg); }
+    catch { window.prompt('คัดลอกข้อความนี้', text); }
+  };
+  sheet.querySelector('[data-share="code"]').addEventListener('click', () => copy(code, 'คัดลอกรหัสแล้ว ไปวางในแอปที่หน้าจอโฮมได้เลย'));
+  sheet.querySelector('[data-share="link"]').addEventListener('click', async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: 'ตั้งค่าซิงก์ BillTracker', url: link }); return; }
+      catch (err) { if (err && err.name === 'AbortError') return; }
+    }
+    copy(link, 'คัดลอกลิงก์แล้ว');
+  });
+}
+
+/** เปิดจากลิงก์ #setup=... : ลบรหัสออกจากแถบที่อยู่ก่อน แล้วถามก่อนตั้งค่า */
+export function takeSetupFromUrl() {
+  if (!location.hash.startsWith('#setup=')) return null;
+  const cfg = decodeSetup(location.hash);
+  history.replaceState(null, '', location.pathname + location.search + '#/settings');
+  return cfg || false;
+}
+
+export async function applySetupFromLink(ctx, cfg) {
+  const { store, sync } = ctx;
+  if (cfg === false) { toast('ลิงก์ตั้งค่าซิงก์ไม่ถูกต้อง ลองคัดลอกใหม่จากเครื่องเดิม'); return; }
+  const cur = store.getSyncConfig();
+  if (cur && cur.owner === cfg.owner && cur.repo === cfg.repo && cur.token === cfg.token) { toast('เครื่องนี้ตั้งค่าซิงก์ไว้แล้ว'); return; }
+  const ok = await ask({
+    title: 'ตั้งค่าซิงก์จากลิงก์นี้?',
+    body: `จะซิงก์กับ repo ${cfg.owner}/${cfg.repo}` + (cur ? ' แทนการตั้งค่าเดิมในเครื่องนี้' : ''),
+    actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ตั้งค่าและซิงก์', style: 'primary' }],
+  });
+  if (ok !== 'yes') return;
+  store.setSyncConfig(cfg);
+  await sync.run();
+  if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย');
 }
 
 /* ---------- สำรองข้อมูล ---------- */
