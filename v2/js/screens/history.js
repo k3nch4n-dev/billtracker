@@ -1,5 +1,6 @@
 import { html } from '../ui/dom.js';
 import { baht, sum } from '../logic/money.js';
+import { countedItems } from '../logic/totals.js';
 import { monthLabel, TH_MONTHS, TH_MONTHS_SHORT } from '../logic/dates.js';
 
 const shortLabel = (label) => {
@@ -8,8 +9,8 @@ const shortLabel = (label) => {
 };
 
 export function render({ store }) {
-  const { history, items } = store.state;
-  const bars = [...history.slice(-5).map((h) => ({ label: shortLabel(h.label), total: h.total })), { label: shortLabel(monthLabel()), total: sum(items), cur: true }];
+  const { history, items, groups } = store.state;
+  const bars = [...history.slice(-5).map((h) => ({ label: shortLabel(h.label), total: h.total })), { label: shortLabel(monthLabel()), total: sum(countedItems(items, groups)), cur: true }];
   const max = Math.max(...bars.map((b) => b.total), 1);
   return html`<main class="screen" data-key="history">
     <h1 class="title">ประวัติ</h1>
@@ -18,8 +19,9 @@ export function render({ store }) {
     </div></div>
     <div class="sec">รอบที่ปิดแล้ว<span>${history.length} เดือน</span></div>
     ${history.length ? html`<div class="list">${history.map((h, idx) => ({ h, idx })).reverse().map(({ h, idx }) => {
-      const paid = (h.items || []).filter((i) => i.paid).length;
-      const n = (h.items || []).length;
+      const counted = (h.items || []).filter((i) => !i.excluded);
+      const paid = counted.filter((i) => i.paid).length;
+      const n = counted.length;
       return html`<button type="button" class="row" data-action="open-month" data-index="${idx}"><div class="row-mid"><div class="row-name">${h.label}</div>
         <div class="row-sub">${paid === n ? `จ่ายครบ ${paid}/${n}` : `จ่าย ${paid}/${n} · ค้าง ${n - paid} ยกไปเดือนถัดไป`}</div></div>
         <div class="row-amt">${baht(h.total, { decimals: 0 })}</div></button>`;

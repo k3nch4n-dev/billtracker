@@ -1,14 +1,16 @@
 import { html } from '../ui/dom.js';
 import { baht, sum } from '../logic/money.js';
+import { countedItems } from '../logic/totals.js';
 import { eyeButton } from './common.js';
 import { cardAmounts } from '../logic/card.js';
 
 export function render({ store }) {
   const { items, finance, groups } = store.state;
   const cash = Number(finance.cash) || 0, buffer = Number(finance.buffer) || 0, income = Number(finance.income) || 0;
-  const remaining = sum(items.filter((i) => !i.paid));
+  const mine = countedItems(items, groups);
+  const remaining = sum(mine.filter((i) => !i.paid));
   const left = cash - buffer - remaining;
-  const ratio = income ? Math.round((sum(items) / income) * 100) : null;
+  const ratio = income ? Math.round((sum(mine) / income) * 100) : null;
   const cardNames = Object.keys(groups).filter((g) => groups[g].isCard);
 
   return html`<main class="screen" data-key="finance">

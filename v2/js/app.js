@@ -13,6 +13,7 @@ import { setPaid, restorePaid } from './logic/pay.js';
 import { removeItem, restoreItem } from './logic/items.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { clearStatementAmounts } from './logic/card.js';
+import { countedItems, EXCLUDED_LABEL } from './logic/totals.js';
 import { monthLabel } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
 import { openItemForm, openGroupForm } from './screens/forms.js';
@@ -95,12 +96,16 @@ function pay(ids, paid = true, name = '') {
 }
 
 async function askCloseMonth() {
-  const { items, history } = store.state;
+  const { items, history, groups } = store.state;
   const p = previewClose(items);
+  const unpaid = items.filter((i) => !i.paid);
+  const unpaidCounted = countedItems(unpaid, groups);
+  const notCounted = unpaid.length - unpaidCounted.length;
   const label = monthLabel();
   const lines = [
     `จ่ายแล้ว เริ่มใหม่เดือนหน้า ${p.reset} รายการ`,
-    p.carried ? `ยังไม่จ่าย ยกไปเดือนหน้า ${p.carried} รายการ (${baht(sum(items.filter((i) => !i.paid)), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
+    unpaidCounted.length ? `ยังไม่จ่าย ยกไปเดือนหน้า ${unpaidCounted.length} รายการ (${baht(sum(unpaidCounted), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
+    notCounted ? `กลุ่มที่${EXCLUDED_LABEL} ยังไม่จ่าย ยกไปอีก ${notCounted} รายการ` : '',
     p.finishing.length ? `ผ่อนจบรอบนี้: ${p.finishing.join(', ')}` : '',
     'ยอดเดือนนี้จะเก็บไว้ในประวัติ',
   ].filter(Boolean);
@@ -113,7 +118,7 @@ async function askCloseMonth() {
   const prev = { items: JSON.parse(JSON.stringify(items)), history: JSON.parse(JSON.stringify(history)), finance: JSON.parse(JSON.stringify(store.state.finance)) };
   let finished = [];
   store.update((st) => {
-    const r = closeMonth(st.items, st.history, label);
+    const r = closeMonth(st.items, st.history, label, st.groups);
     st.items = r.items; st.history = r.history; finished = r.finished;
     st.finance = clearStatementAmounts(st.finance);
   });

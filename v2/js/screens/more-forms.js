@@ -2,7 +2,8 @@
 import { html } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
-import { baht } from '../logic/money.js';
+import { baht, sum } from '../logic/money.js';
+import { EXCLUDED_LABEL } from '../logic/totals.js';
 import { makeBackup, parseBackup, describeBackup, backupFileName } from '../logic/backup.js';
 import { field, readForm, showErrors } from './forms.js';
 import { encodeSetup, decodeSetup, setupLink } from '../logic/setupcode.js';
@@ -209,13 +210,17 @@ export function openMonth(ctx, index) {
   const h = ctx.store.state.history[index];
   if (!h) return;
   const items = h.items || [];
-  const unpaid = items.filter((i) => !i.paid);
+  const counted = items.filter((i) => !i.excluded);
+  const unpaid = counted.filter((i) => !i.paid);
+  const others = items.filter((i) => i.excluded);
   openSheet(html`
     <h2>${h.label}</h2>
-    <p>รวม ${baht(h.total, { decimals: 0 })} · จ่ายแล้ว ${items.length - unpaid.length} จาก ${items.length} รายการ</p>
+    <p>รวม ${baht(h.total, { decimals: 0 })} · จ่ายแล้ว ${counted.length - unpaid.length} จาก ${counted.length} รายการ</p>
     ${unpaid.length ? html`<div class="sec">ยังไม่จ่าย (ยกไปเดือนถัดไป)</div>
       <div class="list">${unpaid.map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>` : ''}
     <div class="sec">จ่ายแล้ว</div>
-    <div class="list">${items.filter((i) => i.paid).map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>
+    <div class="list">${counted.filter((i) => i.paid).map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>
+    ${others.length ? html`<div class="sec">${EXCLUDED_LABEL}<span>${baht(sum(others), { decimals: 0 })}</span></div>
+      <div class="list">${others.map((i) => html`<div class="kv"><span>${i.name}${i.paid ? '' : html`<small class="est">ยังไม่จ่าย</small>`}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>` : ''}
   `, { label: h.label });
 }
