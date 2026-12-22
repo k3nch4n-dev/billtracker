@@ -1,7 +1,8 @@
-import { html } from '../ui/dom.js';
+import { html, raw } from '../ui/dom.js';
+import { ICONS } from '../ui/icons.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '2.9.0';
+const VERSION = '3.0.0';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -59,10 +60,10 @@ function pushPanel(store, push) {
   let state, sub = '', actions = '';
   if (p.support === 'home-screen') {
     state = 'off'; sub = 'เปิดจากไอคอนบนหน้าจอโฮม ถ้ายังไม่มี: Safari > แชร์ > เพิ่มไปยังหน้าจอโฮม';
-    return html`<section class="panel" data-key="pushpanel"><div class="syncstate"><span class="dot off"></span><div><b>เปิดแจ้งเตือนที่นี่ไม่ได้</b><div class="sum-lbl">${sub}</div></div></div></section>`;
+    return html`<section class="card pad" data-key="pushpanel"><div class="syncstate"><span class="dot off"></span><div><b>เปิดแจ้งเตือนที่นี่ไม่ได้</b><div class="soft">${sub}</div></div></div></section>`;
   }
   if (p.support !== 'ok') {
-    return html`<section class="panel" data-key="pushpanel"><div class="syncstate"><span class="dot off"></span><div><b>เบราว์เซอร์นี้ไม่รองรับ</b><div class="sum-lbl">เปิดจากไอคอนบนหน้าจอโฮมแทน</div></div></div></section>`;
+    return html`<section class="card pad" data-key="pushpanel"><div class="syncstate"><span class="dot off"></span><div><b>เบราว์เซอร์นี้ไม่รองรับ</b><div class="soft">เปิดจากไอคอนบนหน้าจอโฮมแทน</div></div></div></section>`;
   }
   if (!x) {
     state = 'off'; sub = 'ตั้งค่าซิงก์ก่อน';
@@ -77,9 +78,9 @@ function pushPanel(store, push) {
     actions = html`<div class="btnrow"><button type="button" class="btn primary" data-action="push-on" aria-busy="${p.busy}" ${p.busy ? 'disabled' : ''}>${p.busy ? 'กำลังเปิด...' : 'เปิดแจ้งเตือน'}</button></div>`;
   }
   const title = state === 'ok' ? 'เปิดแจ้งเตือนแล้ว' : state === 'error' ? 'แจ้งเตือนถูกปิดอยู่' : 'ยังไม่ได้เปิดแจ้งเตือน';
-  return html`<section class="panel" data-key="pushpanel">
-    <div class="syncstate"><span class="dot ${state}"></span><div><b>${title}</b><div class="sum-lbl">${sub}</div></div></div>
-    ${x && !hasDue ? html`<div class="sum-lbl" style="margin-top:8px">ยังไม่มีบิลที่ตั้งวันครบกำหนด</div>` : ''}
+  return html`<section class="card pad" data-key="pushpanel">
+    <div class="syncstate"><span class="dot ${state}"></span><div><b>${title}</b><div class="soft">${sub}</div></div></div>
+    ${x && !hasDue ? html`<div class="soft" style="margin-top:8px">ยังไม่มีบิลที่ตั้งวันครบกำหนด</div>` : ''}
     ${actions}
   </section>`;
 }
@@ -92,29 +93,27 @@ export function render({ store, sync, push }) {
   return html`<main class="screen" data-key="settings">
     <h1 class="title">ตั้งค่า</h1>
     ${x && !['error', 'conflict'].includes(sync.status.state) && w ? html`<div class="notice warn"><a>${w}</a></div>` : ''}
-    <section class="panel" data-key="syncpanel">
+    <section class="card pad" data-key="syncpanel">
       <div class="syncstate"><span class="dot ${x ? sync.status.state : 'off'}"></span>
-        <div><b>${!x ? 'ยังไม่ได้ตั้งค่าซิงก์' : st.title === 'ซิงก์แล้ว' ? 'ซิงก์กับ GitHub แล้ว' : st.title}</b>${(x ? st.sub : statusLine({ status: { state: 'off' } }).sub) ? html`<div class="sum-lbl">${x ? st.sub : statusLine({ status: { state: 'off' } }).sub}</div>` : ''}</div></div>
-      ${x ? html`<div class="sum-lbl" style="margin-top:8px">${x.owner}/${x.repo}${x.expires ? ` · token ถึง ${new Date(x.expires + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>
+        <div><b>${!x ? 'ยังไม่ได้ตั้งค่าซิงก์' : st.title === 'ซิงก์แล้ว' ? 'ซิงก์กับ GitHub แล้ว' : st.title}</b>${(x ? st.sub : statusLine({ status: { state: 'off' } }).sub) ? html`<div class="soft">${x ? st.sub : statusLine({ status: { state: 'off' } }).sub}</div>` : ''}</div></div>
+      ${x ? html`<div class="soft" style="margin-top:8px">${x.owner}/${x.repo}${x.expires ? ` · token ถึง ${new Date(x.expires + 'T00:00:00').toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>
       <div class="btnrow"><button type="button" class="btn quiet" data-action="sync-now" aria-busy="${sync.status.state === 'syncing'}">${sync.status.state === 'syncing' ? 'กำลังซิงก์...' : 'ซิงก์ตอนนี้'}</button>
         <button type="button" class="btn quiet" data-action="sync-setup">แก้การตั้งค่า</button></div>
-      <button type="button" class="linkbtn" style="margin-top:10px" data-action="sync-share">ใช้กับเครื่องอื่น</button>
-      <button type="button" class="linkbtn" style="margin-top:10px" data-action="force-pull">ดึงจาก GitHub มาทับ</button>`
+      <div class="links"><button type="button" class="linkbtn" data-action="sync-share">ใช้กับเครื่องอื่น</button>
+      <button type="button" class="linkbtn" data-action="force-pull">ดึงจาก GitHub มาทับ</button></div>`
       : html`<div class="btnrow"><button type="button" class="btn primary" data-action="sync-setup">ตั้งค่าซิงก์</button></div>`}
     </section>
-    <div class="sec">แจ้งเตือน</div>
     ${push ? pushPanel(store, push) : ''}
-    <div class="sec">การแสดงผล</div>
+    <section class="card pad"><h2 class="card-head">การแสดงผล</h2>
     <div class="seg" role="group" aria-label="ธีม">
       ${[['light', 'สว่าง'], ['dark', 'มืด'], ['auto', 'ตามเครื่อง']].map(([v, l]) => html`<button type="button" data-action="theme" data-theme="${v}" aria-pressed="${theme === v}">${l}</button>`)}
-    </div>
-    <div class="sec">ข้อมูล</div>
-    <div class="list">
-      <button type="button" class="row" data-action="backup-file"><div class="row-mid"><div class="row-name">บันทึกไฟล์สำรอง</div><div class="row-sub">ไฟล์ .json</div></div></button>
-      <button type="button" class="row" data-action="backup-copy"><div class="row-mid"><div class="row-name">คัดลอกข้อมูลสำรอง</div><div class="row-sub">ใช้เมื่อเปิดใน LINE</div></div></button>
-      <button type="button" class="row" data-action="restore"><div class="row-mid"><div class="row-name">กู้คืนข้อมูล</div><div class="row-sub">จากไฟล์หรือข้อความ</div></div></button>
-      <a class="row" href="v1/"><div class="row-mid"><div class="row-name">เปิดแอปเดิม</div><div class="row-sub">ใช้ข้อมูลชุดเดียวกัน</div></div><span class="chev">›</span></a>
-    </div>
-    <p class="sum-lbl" style="margin:12px 4px">เวอร์ชัน ${VERSION}</p>
+    </div></section>
+    <section class="card"><h2 class="card-head">ข้อมูล</h2>
+      <button type="button" class="row" data-action="backup-file"><span class="row-mid"><span class="row-name">บันทึกไฟล์สำรอง</span><span class="row-sub">ไฟล์ .json</span></span></button>
+      <button type="button" class="row" data-action="backup-copy"><span class="row-mid"><span class="row-name">คัดลอกข้อมูลสำรอง</span><span class="row-sub">ใช้เมื่อเปิดใน LINE</span></span></button>
+      <button type="button" class="row" data-action="restore"><span class="row-mid"><span class="row-name">กู้คืนข้อมูล</span><span class="row-sub">จากไฟล์หรือข้อความ</span></span></button>
+      <a class="row" href="v1/"><span class="row-mid"><span class="row-name">เปิดแอปเดิม</span><span class="row-sub">ใช้ข้อมูลชุดเดียวกัน</span></span>${raw(ICONS.next)}</a>
+    </section>
+    <p class="soft" style="margin:16px 4px 0;text-align:center">เวอร์ชัน ${VERSION}</p>
   </main>`;
 }

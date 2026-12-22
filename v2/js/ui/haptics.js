@@ -24,12 +24,17 @@ export function wrapButtons(root, selector) {
   }
 }
 
+/** สั่นบน Android */
+export function buzz() {
+  if (navigator.vibrate) { try { navigator.vibrate(10); } catch { /* ไม่รองรับ */ } }
+}
+
 /** เรียกจากตัวจับคลิกหลัก: ถ้าแตะโดนสวิตช์ ส่งต่อไปที่ปุ่มจริง คืน true ถ้าจัดการแล้ว */
 export function forwardHaptic(e) {
   const sw = e.target;
   if (!(sw instanceof HTMLInputElement) || !sw.classList.contains('hx')) return false;
   sw.checked = false;
-  if (navigator.vibrate) { try { navigator.vibrate(10); } catch { /* ไม่รองรับ */ } }
+  buzz();
   const target = sw.parentElement.firstElementChild;
   if (target && target !== sw && !target.disabled) target.click();
   return true;

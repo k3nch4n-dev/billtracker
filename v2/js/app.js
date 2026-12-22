@@ -16,8 +16,9 @@ import { clearStatementAmounts } from './logic/card.js';
 import { countedItems, EXCLUDED_LABEL } from './logic/totals.js';
 import { monthLabel } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
-import { openItemForm, openGroupForm } from './screens/forms.js';
+import { openItemForm, openGroupForm, openPayAll } from './screens/forms.js';
 import { openSyncForm, openShareSync, takeSetupFromUrl, applySetupFromLink, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
+import { money } from './screens/common.js';
 import * as home from './screens/home.js';
 import * as group from './screens/group.js';
 import * as history from './screens/history.js';
@@ -64,13 +65,14 @@ const formCtx = { store, flash, sync, push };
 function render() {
   const r = route();
   const ctx = { store, sync, push, justPaid, justAdded };
-  const tabs = html`<nav class="tabbar" aria-label="เมนูหลัก">${TABS.map((t) => html`
-    ${hx(html`<a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`, { key: 'tab' + t.path })}`)}</nav>`;
+  const tab = (t) => hx(html`<a href="#${t.path}" ${r.tab === t.path ? html`aria-current="page"` : ''}>${raw(ICONS[t.icon])}<span>${t.label}</span></a>`, { key: 'tab' + t.path });
+  const add = hx(html`<button type="button" class="add" data-action="add" aria-label="เพิ่มบิล">${raw(ICONS.plus)}<span aria-hidden="true">เพิ่มบิล</span></button>`, { cls: 'is-add', key: 'add' });
+  const tabs = html`<nav class="tabbar" aria-label="เมนูหลัก">${TABS.slice(0, 2).map(tab)}${add}${TABS.slice(2).map(tab)}</nav>`;
   const app = document.getElementById('app');
   const changedScreen = r.key !== lastKey;
   if (changedScreen) app.innerHTML = html`${r.view(ctx)}${tabs}`.toString();
   else morph(app, html`${r.view(ctx)}${tabs}`.toString());
-  tweenCounts(app, (n) => baht(n));
+  tweenCounts(app, (n) => money(n));
   if (changedScreen) { window.scrollTo(0, 0); lastKey = r.key; }
 }
 
@@ -145,6 +147,7 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.action;
   if (a === 'pay') pay(el.dataset.ids.split(','), true, el.dataset.name);
   if (a === 'unpay') pay(el.dataset.ids.split(','), false, el.dataset.name);
+  if (a === 'pay-all') openPayAll(formCtx, el.dataset.group, (ids, name) => pay(ids, true, name));
   if (a === 'close-month') askCloseMonth();
   if (a === 'add') openItemForm(formCtx, { group: el.dataset.group });
   if (a === 'edit') { const item = store.state.items.find((i) => i.id === el.dataset.id); if (item) openItemForm(formCtx, { item }); }

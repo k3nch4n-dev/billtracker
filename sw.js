@@ -2,15 +2,15 @@
 // ไฟล์ของแอป: ลองโหลดจากเน็ตก่อน (ได้ของใหม่เสมอ) ถ้าไม่มีเน็ตค่อยใช้ของที่เก็บไว้
 // ฟอนต์: ใช้ของที่เก็บไว้ก่อน เพราะไม่ค่อยเปลี่ยน
 // ไม่เก็บอะไรที่คุยกับ GitHub API (ข้อมูลและ token)
-const CACHE = 'billtracker-v12';
+const CACHE = 'billtracker-v13';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/brands/ktc.svg', 'icons/brands/aeon.svg', 'icons/brands/uob.svg',
   'v2/css/tokens.css', 'v2/css/base.css', 'v2/css/components.css',
   'v2/js/app.js', 'v2/js/store.js', 'v2/js/sync.js', 'v2/js/push.js',
   'v2/js/logic/money.js', 'v2/js/logic/totals.js', 'v2/js/logic/dates.js', 'v2/js/logic/priority.js', 'v2/js/logic/month.js',
-  'v2/js/logic/pay.js', 'v2/js/logic/items.js', 'v2/js/logic/backup.js', 'v2/js/logic/installment.js', 'v2/js/logic/card.js', 'v2/js/logic/setupcode.js', 'v2/js/logic/logo.js',
-  'v2/js/ui/dom.js', 'v2/js/ui/toast.js', 'v2/js/ui/sheet.js', 'v2/js/ui/swipe.js', 'v2/js/ui/morph.js', 'v2/js/ui/icons.js', 'v2/js/ui/haptics.js', 'v2/js/ui/logo.js', 'v2/js/ui/image.js',
+  'v2/js/logic/pay.js', 'v2/js/logic/items.js', 'v2/js/logic/backup.js', 'v2/js/logic/installment.js', 'v2/js/logic/card.js', 'v2/js/logic/setupcode.js', 'v2/js/logic/logo.js', 'v2/js/logic/amount-input.js',
+  'v2/js/ui/dom.js', 'v2/js/ui/toast.js', 'v2/js/ui/sheet.js', 'v2/js/ui/swipe.js', 'v2/js/ui/morph.js', 'v2/js/ui/icons.js', 'v2/js/ui/haptics.js', 'v2/js/ui/slide.js', 'v2/js/ui/logo.js', 'v2/js/ui/image.js',
   'v2/js/screens/common.js', 'v2/js/screens/home.js', 'v2/js/screens/group.js', 'v2/js/screens/history.js',
   'v2/js/screens/finance.js', 'v2/js/screens/settings.js', 'v2/js/screens/forms.js', 'v2/js/screens/more-forms.js',
 ];
@@ -37,7 +37,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  e.respondWith(fetch(req).then((res) => {
+  // ถามเซิร์ฟเวอร์ทุกครั้งว่าไฟล์เปลี่ยนไหม ไม่งั้นหลังอัปเดตจะได้ไฟล์เก่าปนใหม่ได้ถึง 10 นาที
+  e.respondWith((req.mode === 'navigate' ? fetch(req) : fetch(req, { cache: 'no-cache' })).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error()))));

@@ -12,6 +12,11 @@ export function baht(n, { decimals = 2 } = {}) {
   return '฿' + v.toLocaleString('th-TH', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
+/** แสดงสตางค์เฉพาะเมื่อมีเศษ ใช้ในแถวที่ที่แคบ */
+export function bahtShort(n) {
+  return baht(n, { decimals: Number.isInteger(Number(n) || 0) ? 0 : 2 });
+}
+
 export function sum(list) {
   return list.reduce((s, i) => s + (Number(i.amount) || 0), 0);
 }
