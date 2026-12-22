@@ -25,7 +25,7 @@ function soonRow(s, groups, justPaid) {
         : html`<button type="button" class="row-mid" data-action="edit" data-id="${s.item.id}" aria-label="แก้ไข ${name}"><span class="row-name">${name}</span><span class="row-sub">${sub}${uncounted}</span></button>`}
       <div class="row-amt">${baht(amount, { decimals: 0 })}</div>
       ${payButton(ids, paidIds, name, justPaid)}</div>`;
-  return swipeRow((isGroup ? 'g:' : 'i:') + (isGroup ? s.group : s.item.id), ids, name, row);
+  return swipeRow((isGroup ? (s.excluded ? 'gx:' : 'g:') : 'i:') + (isGroup ? s.group : s.item.id), ids, name, row);
 }
 
 export function render({ store, sync, justPaid = new Set() }) {
@@ -37,7 +37,7 @@ export function render({ store, sync, justPaid = new Set() }) {
   const total = sum(mine);
   const paidCount = mine.filter((i) => i.paid).length;
   const soon = dueSoon(items, groups, now, 7, startOfDay(now));
-  const summaries = groupSummaries(items, groups, now).sort((a, b) => !!a.meta.excluded - !!b.meta.excluded || (b.remaining > 0) - (a.remaining > 0) || b.remaining - a.remaining);
+  const summaries = groupSummaries(items, groups, now).sort((a, b) => a.excluded - b.excluded || a.allPaid - b.allPaid || b.remaining - a.remaining);
   const ratio = total ? (total - remaining) / total : 0;
 
   const summary = html`
@@ -58,11 +58,11 @@ export function render({ store, sync, justPaid = new Set() }) {
   const groupList = html`
     <div class="sec" data-key="groups-h">ทุกกลุ่ม<span>${summaries.length} กลุ่ม</span></div>
     ${summaries.length ? html`<div class="list" data-key="groups">${summaries.map((g) => html`
-      <a class="row ${g.remaining ? '' : 'is-paid'}" data-key="${'grp:' + g.name}" data-flip href="${groupHref(g.name)}">
+      <a class="row ${g.allPaid ? 'is-paid' : ''}" data-key="${'grp:' + g.name}" data-flip href="${groupHref(g.name)}">
         <div class="row-mid"><div class="row-name">${g.name}</div>
-          <div class="row-sub"><span>${g.remaining ? `จ่ายแล้ว ${g.paidCount} จาก ${g.items.length}` : 'จ่ายครบแล้ว'}</span>${g.meta.excluded ? html`<span class="tag off">${EXCLUDED_LABEL}</span>` : ''}</div>
+          <div class="row-sub"><span>${g.allPaid ? 'จ่ายครบแล้ว' : `จ่ายแล้ว ${g.paidCount} จาก ${g.items.length}`}</span>${g.excluded ? html`<span class="tag off">${EXCLUDED_LABEL}</span>` : g.uncounted > 0 ? html`<span>ไม่นับอีก ${baht(g.uncounted, { decimals: 0 })}</span>` : ''}</div>
           <div class="bar"><i style="transform:scaleX(${(g.paidCount / g.items.length).toFixed(4)})"></i></div></div>
-        <div class="row-amt">${g.remaining ? baht(g.remaining, { decimals: 0 }) : ''}</div>
+        <div class="row-amt">${g.allPaid ? '' : baht(g.remaining, { decimals: 0 })}</div>
         <span class="chev" aria-hidden="true">›</span></a>`)}</div>`
     : html`<div class="list" data-key="groups-empty"><div class="empty">ยังไม่มีบิล กด "+ เพิ่มบิล" เพื่อเริ่ม</div></div>`}
 `;

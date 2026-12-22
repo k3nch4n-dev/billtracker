@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { countedItems, isExcluded } from '../v2/js/logic/totals.js';
 import { closeMonth } from '../v2/js/logic/month.js';
-import { saveGroup } from '../v2/js/logic/items.js';
+import { saveGroup, parseItemForm } from '../v2/js/logic/items.js';
+import { dueSoon, groupSummaries } from '../v2/js/logic/priority.js';
 import { memoryStorage } from './helpers.mjs';
 import { createStore } from '../v2/js/store.js';
 import { setMasked } from '../v2/js/logic/money.js';
@@ -64,4 +65,26 @@ test('หน้ากลุ่ม: กลุ่มไม่มีวันคร
   store.state.items = [{ id: 'a', name: 'x', group: 'ก', amount: 1, due: new Date().getDate() }];
   const g = group.render({ store, sync: { status: { state: 'off' } } }, 'ก').toString();
   assert.doesNotMatch(g, /undefined/);
+});
+
+test('ไม่นับรายบิล: ยอดรวม แถวใกล้ครบกำหนด และสรุปกลุ่ม', () => {
+  const list = [
+    { id: 'a', name: 'x', group: 'KTC', amount: 100, paid: false },
+    { id: 'b', name: 'y', group: 'KTC', amount: 40, paid: false, excluded: true },
+  ];
+  const gs = { KTC: { due: 22 } };
+  assert.deepEqual(countedItems(list, gs).map((i) => i.id), ['a']);
+  const soon = dueSoon(list, gs, new Date(2026, 11, 21));
+  assert.deepEqual(soon.map((s) => [s.group, s.excluded, s.amount]), [['KTC', false, 100], ['KTC', true, 40]]);
+  const [s] = groupSummaries(list, gs);
+  assert.deepEqual([s.remaining, s.uncounted, s.excluded, s.allPaid], [100, 40, false, false]);
+  list[0].paid = true;
+  assert.equal(groupSummaries(list, gs)[0].allPaid, false);
+  assert.equal(closeMonth(list, [], 'x', gs).items.find((i) => i.id === 'b').excluded, true);
+});
+
+test('parseItemForm: ตั้งและยกเลิกไม่นับรายบิล', () => {
+  assert.equal(parseItemForm({ name: 'x', excluded: true }).data.excluded, true);
+  const it = Object.assign({ excluded: true }, parseItemForm({ name: 'x', excluded: false }).data);
+  assert.equal('excluded' in JSON.parse(JSON.stringify(it)), false);
 });

@@ -81,6 +81,7 @@ export function openItemForm(ctx, opts = {}) {
         <input class="newgroup" name="newgroup" placeholder="ชื่อกลุ่มใหม่ เช่น บัตร KTC" autocomplete="off" hidden>
         <p class="field-msg" data-group-hint>${groupInfo(startGroup)}</p>
       </div>
+      <label class="check"><input type="checkbox" name="excluded"> <span data-excluded-label></span></label>
       <details class="more" ${hasMore ? html`open` : ''}>
         <summary>รายละเอียดเพิ่มเติม<span>งวดผ่อน คำนวณยอดผ่อน วันครบกำหนด โน้ต</span></summary>
         <div class="more-body">
@@ -104,11 +105,23 @@ export function openItemForm(ctx, opts = {}) {
   const form = sheet.querySelector('form');
   const groupInput = form.elements.group;
   const newGroup = form.elements.newgroup;
+  // กลุ่มที่ไม่นับทั้งกลุ่ม: ล็อกช่องไว้ แต่จำค่าของบิลเองไม่ให้หาย
+  const exBox = form.elements.excluded;
+  let ownExcluded = !!(src && src.excluded);
+  const syncExcluded = () => {
+    const byGroup = !!meta(groupInput.value).excluded;
+    exBox.disabled = byGroup;
+    exBox.checked = byGroup || ownExcluded;
+    form.querySelector('[data-excluded-label]').textContent = EXCLUDED_LABEL + (byGroup ? ' (ตั้งไว้ทั้งกลุ่ม)' : ' เช่น บิลที่คนอื่นจ่าย');
+  };
+  exBox.addEventListener('change', () => { ownExcluded = exBox.checked; });
+  syncExcluded();
   const groupHint = form.querySelector('[data-group-hint]');
   const setGroup = (g) => {
     groupInput.value = g;
     for (const c of form.querySelectorAll('[data-chip]')) c.setAttribute('aria-checked', String(c.dataset.chip === g));
     groupHint.textContent = groupInfo(g);
+    syncExcluded();
     const dueMsg = form.querySelector('#m-due');
     if (dueMsg && !form.querySelector('[data-field="due"]').classList.contains('invalid')) dueMsg.textContent = dueHint(g);
   };
@@ -133,12 +146,12 @@ export function openItemForm(ctx, opts = {}) {
       toast(`ลบ "${opts.item.name}" แล้ว`, { action: 'เลิกทำ', duration: 6000, onAction: () => store.update((st) => restoreItem(st, removed)) });
     }
   });
-  newGroup.addEventListener('input', () => { groupInput.value = newGroup.value.trim(); groupHint.textContent = ''; });
+  newGroup.addEventListener('input', () => { groupInput.value = newGroup.value.trim(); groupHint.textContent = ''; syncExcluded(); });
   wireCalc(form);
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const values = readForm(form);
+    const values = { ...readForm(form), excluded: ownExcluded };
     const { data, errors } = parseItemForm(values);
     if (errors) { showErrors(form, errors, { due: dueHint(values.group) }); return; }
     if (data.group) store.storage.setItem(KEYS.lastGroup, data.group);
@@ -244,7 +257,7 @@ export function openGroupForm(ctx, name, onRenamed) {
       <h2>ตั้งค่ากลุ่ม</h2>
       ${field('name', 'ชื่อกลุ่ม', html`<input id="f-name" name="name" autocomplete="off" value="${name}">`, `เปลี่ยนชื่อแล้วบิลทั้ง ${count} รายการจะย้ายตามไป`)}
       ${field('due', 'ครบกำหนดทุกวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${meta.due || ''}">`, 'บิลในกลุ่มที่ไม่ได้ตั้งวันเอง จะใช้วันนี้')}
-      <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL} เช่น บิลที่คนอื่นจ่าย</label>
+      <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL}ทั้งกลุ่ม เช่น บิลที่คนอื่นจ่าย</label>
       <label class="check"><input type="checkbox" name="isCard" ${meta.isCard ? html`checked` : ''}> กลุ่มนี้เป็นบัตรเครดิต (เปิดตัวช่วยจ่ายบัตร)</label>
       <div class="split card-only" ${meta.isCard ? '' : html`hidden`}>
         ${field('full', 'ยอดเต็มรอบนี้', html`<input id="f-full" name="full" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estFull)}" value="${card.full || ''}">`)}
