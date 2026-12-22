@@ -9,18 +9,18 @@ import { field, readForm, showErrors } from './forms.js';
 import { encodeSetup, decodeSetup, setupLink } from '../logic/setupcode.js';
 
 /* ---------- ตั้งค่าซิงก์ ---------- */
-const CODE_HINT = 'ได้จากปุ่ม "ส่งการตั้งค่าซิงก์ไปเครื่องอื่น" ในเครื่องที่ซิงก์อยู่แล้ว วางแล้วจะซิงก์ทันที';
+const CODE_HINT = 'วางแล้วซิงก์ทันที';
 export function openSyncForm(ctx) {
   const { store, sync } = ctx;
   const cur = store.getSyncConfig() || JSON.parse(store.storage.getItem('gh_sync_cfg_v1') || 'null') || {};
   const { sheet, close } = openSheet(html`
     <form class="form" novalidate>
       <h2>ซิงก์กับ GitHub</h2>
-      <p>ข้อมูลจะเก็บเป็นไฟล์ data.json ใน repo ส่วนตัว LINE จะอ่านยอดจากไฟล์นี้ token เก็บในเครื่องนี้เท่านั้น</p>
-      ${field('code', 'มีรหัสจากเครื่องอื่น? วางตรงนี้', html`<input id="f-code" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="BT1-...">`, CODE_HINT)}
+      <p>token เก็บในเครื่องนี้เท่านั้น</p>
+      ${field('code', 'รหัสจากเครื่องอื่น (ถ้ามี)', html`<input id="f-code" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="BT1-...">`, CODE_HINT)}
       ${field('owner', 'ชื่อผู้ใช้ GitHub', html`<input id="f-owner" name="owner" autocomplete="off" autocapitalize="off" value="${cur.owner || ''}" placeholder="เช่น k3nch4n-dev">`)}
       ${field('repo', 'ชื่อ repository', html`<input id="f-repo" name="repo" autocomplete="off" autocapitalize="off" value="${cur.repo || ''}" placeholder="เช่น billtracker-data">`)}
-      ${field('token', 'Personal Access Token', html`<input id="f-token" name="token" type="password" autocomplete="off" placeholder="${cur.token ? 'ว่างไว้ = ใช้ token เดิม' : 'github_pat_...'}">`, cur.token ? 'มี token อยู่แล้ว ใส่ใหม่เฉพาะตอนต่ออายุ' : '')}
+      ${field('token', 'Personal Access Token', html`<input id="f-token" name="token" type="password" autocomplete="off" placeholder="${cur.token ? 'ว่างไว้ = ใช้ token เดิม' : 'github_pat_...'}">`, cur.token ? '' : '')}
       ${field('expires', 'token หมดอายุวันที่ (ถ้ามี)', html`<input id="f-expires" name="expires" type="date" value="${cur.expires || ''}">`, 'จะเตือนล่วงหน้า 7 วัน')}
       <div class="btnrow"><button type="submit" class="btn primary">บันทึกและซิงก์</button></div>
     </form>`, { label: 'ซิงก์กับ GitHub' });
@@ -64,14 +64,13 @@ export function openShareSync(ctx) {
   const link = setupLink(location.href, cfg);
   const { sheet } = openSheet(html`
     <div class="form">
-      <h2>ส่งการตั้งค่าซิงก์ไปเครื่องอื่น</h2>
-      <p>ใช้ตอนเพิ่มแอปบนหน้าจอโฮมใหม่ หรือเปิดในเครื่องอื่น ไม่ต้องพิมพ์ token เอง</p>
-      <div class="notice warn"><a>รหัสนี้มี token อยู่ข้างใน ใครได้ไปก็แก้ข้อมูลบิลได้ ส่งให้ตัวเองเท่านั้น และอย่าโพสต์ในกลุ่ม</a></div>
-      <p><b>แอปบนหน้าจอโฮม:</b> กด "คัดลอกรหัส" แล้วเปิดแอป ไปที่ ตั้งค่า &gt; ตั้งค่าซิงก์ แล้ววางรหัสในช่องบนสุด ถ้าใช้การแจ้งเตือน กด "เปิดแจ้งเตือน" ในแอปนั้นอีกครั้ง เพราะ iPhone ให้แต่ละการติดตั้งขออนุญาตเอง</p>
-      <p><b>เครื่องอื่น:</b> กด "แชร์ลิงก์" ส่งเข้าแชต LINE ของตัวเอง แล้วเปิดลิงก์ในเครื่องนั้น</p>
+      <h2>ใช้กับเครื่องอื่น</h2>
+      <div class="notice warn"><a>ใครได้รหัสนี้ไปจะแก้บิลได้ ส่งให้ตัวเองเท่านั้น</a></div>
+      <p><b>แอปบนหน้าจอโฮม:</b> คัดลอกรหัส แล้ววางที่ ตั้งค่า &gt; ตั้งค่าซิงก์ และเปิดแจ้งเตือนใหม่</p>
+      <p><b>เครื่องอื่น:</b> แชร์ลิงก์ให้ตัวเอง แล้วเปิดในเครื่องนั้น</p>
       <div class="btnrow"><button type="button" class="btn primary" data-share="code">คัดลอกรหัส</button>
         <button type="button" class="btn quiet" data-share="link">แชร์ลิงก์</button></div>
-    </div>`, { label: 'ส่งการตั้งค่าซิงก์ไปเครื่องอื่น' });
+    </div>`, { label: 'ใช้กับเครื่องอื่น' });
   const copy = async (text, msg) => {
     try { await navigator.clipboard.writeText(text); toast(msg); }
     catch { window.prompt('คัดลอกข้อความนี้', text); }
@@ -138,7 +137,7 @@ export function openRestoreForm(ctx) {
   const { sheet, close } = openSheet(html`
     <form class="form" novalidate>
       <h2>กู้คืนข้อมูล</h2>
-      <p>เลือกไฟล์สำรอง หรือวางข้อความสำรอง ข้อมูลตอนนี้จะถูกเก็บสำรองไว้ในเครื่องก่อนกู้คืน</p>
+      <p>ข้อมูลตอนนี้จะถูกสำรองไว้ก่อน</p>
       <div class="field" data-field="file"><label for="f-file">ไฟล์สำรอง (.json)</label><input id="f-file" name="file" type="file" accept="application/json,.json,.txt"></div>
       <div class="field" data-field="text"><label for="f-text">หรือวางข้อความสำรอง</label>
         <textarea id="f-text" name="text" rows="4" spellcheck="false"></textarea><p class="field-msg" id="m-text" aria-live="polite"></p></div>
@@ -183,8 +182,8 @@ export function openFinanceForm(ctx) {
     <form class="form" novalidate>
       <h2>ตัวเลขของฉัน</h2>
       ${field('cash', 'เงินที่มีตอนนี้ (บาท)', html`<input id="f-cash" name="cash" inputmode="decimal" value="${f.cash || ''}">`)}
-      ${field('buffer', 'เงินสำรองที่อยากเหลือไว้ (บาท)', html`<input id="f-buffer" name="buffer" inputmode="decimal" value="${f.buffer || ''}">`)}
-      ${field('income', 'รายได้ต่อเดือน (บาท)', html`<input id="f-income" name="income" inputmode="decimal" value="${f.income || ''}">`, 'ใช้คำนวณภาระบิลต่อรายได้')}
+      ${field('buffer', 'กันสำรอง (บาท)', html`<input id="f-buffer" name="buffer" inputmode="decimal" value="${f.buffer || ''}">`)}
+      ${field('income', 'รายได้ต่อเดือน (บาท)', html`<input id="f-income" name="income" inputmode="decimal" value="${f.income || ''}">`)}
       <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>
     </form>`, { label: 'ตัวเลขของฉัน' });
   const form = sheet.querySelector('form');

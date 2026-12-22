@@ -23,8 +23,8 @@ export function render({ store }) {
       const paid = counted.filter((i) => i.paid).length;
       const n = counted.length;
       return html`<button type="button" class="row" data-action="open-month" data-index="${idx}"><div class="row-mid"><div class="row-name">${h.label}</div>
-        <div class="row-sub">${paid === n ? `จ่ายครบ ${paid}/${n}` : `จ่าย ${paid}/${n} · ค้าง ${n - paid} ยกไปเดือนถัดไป`}</div></div>
+        <div class="row-sub">${paid === n ? `จ่ายครบ ${paid}/${n}` : `จ่าย ${paid}/${n} · ค้าง ${n - paid}`}</div></div>
         <div class="row-amt">${baht(h.total, { decimals: 0 })}</div></button>`;
-    })}</div>` : html`<div class="list"><div class="empty">ยังไม่มีประวัติ ปิดรอบเดือนครั้งแรกแล้วจะเริ่มเก็บให้</div></div>`}
+    })}</div>` : html`<div class="list"><div class="empty">เริ่มเก็บเมื่อปิดรอบเดือนแรก</div></div>`}
   </main>`;
 }

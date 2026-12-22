@@ -24,25 +24,25 @@ export function render({ store }) {
         <div><dt>กันสำรอง</dt><dd>${baht(buffer, { decimals: 0 })}</dd></div>
         <div><dt>ต้องจ่ายอีก</dt><dd>${baht(remaining, { decimals: 0 })}</dd></div>
       </dl>`
-      : html`<p class="fin-empty">ใส่เงินที่มีตอนนี้ แล้วแอปจะบอกว่าพอจ่ายบิลที่เหลือ ${baht(remaining, { decimals: 0 })} ไหม</p>
+      : html`<p class="fin-empty">ต้องจ่ายอีก ${baht(remaining, { decimals: 0 })}</p>
       <button type="button" class="btn primary" data-action="edit-finance">ใส่เงินที่มีตอนนี้</button>`}
     </section>
     ${ratio !== null ? html`<section class="panel" aria-labelledby="fin-ratio">
       <div class="panel-row"><span class="sum-lbl" id="fin-ratio">ภาระบิลต่อรายได้</span><b class="${ratio <= 40 ? 'tag ok' : ratio <= 50 ? 'tag soon' : 'tag late'}">${ratio}%</b></div>
       <div class="meter" aria-hidden="true"><i class="${ratio <= 40 ? 'ok' : ratio <= 50 ? '' : 'high'}" style="width:${Math.min(ratio, 100)}%"></i><u></u></div>
-      <div class="sum-lbl">ขีดบนแถบคือ 40% ที่มักใช้เป็นเกณฑ์</div></section>` : ''}
+      <div class="sum-lbl">ไม่ควรเกิน 40%</div></section>` : ''}
     </div><div>
     <h2 class="sec">ตัวเลขของฉัน<span>แตะเพื่อแก้</span></h2>
     <div class="list">
       <button type="button" class="kv" data-action="edit-finance"><span>เงินที่มีตอนนี้</span><b>${baht(cash, { decimals: 0 })}</b></button>
-      <button type="button" class="kv" data-action="edit-finance"><span>เงินสำรองที่อยากเหลือไว้</span><b>${baht(buffer, { decimals: 0 })}</b></button>
+      <button type="button" class="kv" data-action="edit-finance"><span>กันสำรอง</span><b>${baht(buffer, { decimals: 0 })}</b></button>
       <button type="button" class="kv" data-action="edit-finance"><span>รายได้ต่อเดือน</span><b>${income ? baht(income, { decimals: 0 }) : '-'}</b></button>
     </div>
     <h2 class="sec">ยอดบัตรรอบนี้<span>ยอดเต็ม / ขั้นต่ำ</span></h2>
     <div class="list">${cardNames.length ? cardNames.map((g) => {
       const c = cardAmounts(store.state, g);
-      return html`<button type="button" class="kv" data-action="edit-group" data-group="${g}"><span>${g}${c.fullEst || c.minEst ? html`<small class="est">ประมาณจากบิลในกลุ่ม</small>` : ''}</span><b>${baht(c.full, { decimals: 0 })} / ${baht(c.min, { decimals: 0 })}</b></button>`;
-    }) : html`<div class="empty">ยังไม่มีบัตรเครดิต ตั้งได้ที่ "ตั้งค่ากลุ่ม" ในหน้ากลุ่มนั้น</div>`}</div>
+      return html`<button type="button" class="kv" data-action="edit-group" data-group="${g}"><span>${g}${c.fullEst || c.minEst ? html`<small class="est">ยอดประมาณ</small>` : ''}</span><b>${baht(c.full, { decimals: 0 })} / ${baht(c.min, { decimals: 0 })}</b></button>`;
+    }) : html`<div class="empty">ยังไม่มีบัตร เพิ่มได้ที่ตั้งค่ากลุ่ม</div>`}</div>
     </div></div>
   </main>`;
 }
