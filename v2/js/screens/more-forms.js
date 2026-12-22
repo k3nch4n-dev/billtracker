@@ -215,11 +215,11 @@ export function openMonth(ctx, index) {
   openSheet(html`
     <h2>${h.label}</h2>
     <p>รวม ${baht(h.total, { decimals: 0 })} · จ่ายแล้ว ${counted.length - unpaid.length} จาก ${counted.length} รายการ</p>
-    ${unpaid.length ? html`<div class="sec">ยังไม่จ่าย (ยกไปเดือนถัดไป)</div>
-      <div class="list">${unpaid.map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>` : ''}
-    <div class="sec">จ่ายแล้ว</div>
-    <div class="list">${counted.filter((i) => i.paid).map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>
-    ${others.length ? html`<div class="sec">${EXCLUDED_LABEL}<span>${baht(sum(others), { decimals: 0 })}</span></div>
-      <div class="list">${others.map((i) => html`<div class="kv"><span>${i.name}${i.paid ? '' : html`<small class="est">ยังไม่จ่าย</small>`}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>` : ''}
+    ${unpaid.length ? html`<div class="sheet-sec">ยังไม่จ่าย (ยกไปเดือนถัดไป)</div>
+      <div>${unpaid.map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>` : ''}
+    <div class="sheet-sec">จ่ายแล้ว</div>
+    <div>${counted.filter((i) => i.paid).map((i) => html`<div class="kv"><span>${i.name}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>
+    ${others.length ? html`<div class="sheet-sec">${EXCLUDED_LABEL}<span>${baht(sum(others), { decimals: 0 })}</span></div>
+      <div>${others.map((i) => html`<div class="kv"><span>${i.name}${i.paid ? '' : html`<small>ยังไม่จ่าย</small>`}</span><b>${baht(i.amount, { decimals: 0 })}</b></div>`)}</div>` : ''}
   `, { label: h.label });
 }

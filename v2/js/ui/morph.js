@@ -67,20 +67,20 @@ export function morph(root, htmlString) {
   }
 }
 
-/** ตัวเลขเงินค่อยๆ เปลี่ยนไปหาค่าใหม่ ใช้กับ element ที่มี data-count */
+/** ตัวเลขเงินค่อยๆ เปลี่ยนไปหาค่าใหม่ ใช้กับ element ที่มี data-count, format คืน HTML ที่ปลอดภัยแล้ว */
 export function tweenCounts(root, format) {
   for (const el of root.querySelectorAll('[data-count]')) {
     const to = Number(el.dataset.count);
     const from = el._shown;
     el._shown = to;
-    if (from === undefined || from === to || reducedMotion()) { el.textContent = format(to); continue; }
-    const start = performance.now(), dur = 420;
+    if (from === undefined || from === to || reducedMotion()) { el.innerHTML = format(to); continue; }
+    const start = performance.now(), dur = 500;
     cancelAnimationFrame(el._raf);
-    el.textContent = format(from);
+    el.innerHTML = format(from);
     const step = (t) => {
       const k = Math.min(1, (t - start) / dur);
       const e = 1 - Math.pow(1 - k, 3);
-      el.textContent = format(from + (to - from) * e);
+      el.innerHTML = format(from + (to - from) * e);
       if (k < 1) el._raf = requestAnimationFrame(step);
     };
     el._raf = requestAnimationFrame(step);

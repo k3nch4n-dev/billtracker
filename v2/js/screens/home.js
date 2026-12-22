@@ -1,12 +1,26 @@
-import { html } from '../ui/dom.js';
-import { baht, sum } from '../logic/money.js';
+import { html, raw } from '../ui/dom.js';
+import { ICONS } from '../ui/icons.js';
+import { baht, bahtShort, sum } from '../logic/money.js';
 import { monthLabel, effectiveDue } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
 import { logoTile } from '../ui/logo.js';
-import { dueTag, groupHref, payButton, swipeRow, eyeButton } from './common.js';
+import { dueTag, groupHref, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
 import { syncBanner, syncLine } from './settings.js';
+
+/** เกจครึ่งวง: จ่ายไปแล้วเท่าไรของทั้งเดือน เขียวเมื่อจ่ายครบ */
+function gauge(ratio, full, inner) {
+  const arc = 'M14 150A136 136 0 0 1 286 150';
+  return html`<div class="gauge ${full ? 'is-full' : ''}">
+    <svg viewBox="0 0 300 172" role="progressbar" aria-label="จ่ายไปแล้ว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(ratio * 100)}">
+      <defs><linearGradient id="gauge-fill" x1="0" y1="1" x2="1" y2="0"><stop class="from" offset="0"></stop><stop class="to" offset=".6"></stop></linearGradient></defs>
+      <path class="track" d="${arc}"></path>
+      <path class="fill" pathLength="100" stroke="url(#gauge-fill)" d="${arc}" style="stroke-dasharray:100 200;stroke-dashoffset:${(100 - 100 * ratio).toFixed(1)}"></path>
+      <g class="knob-g" style="transform:rotate(${(180 * ratio).toFixed(1)}deg)"><circle class="knob" cx="14" cy="150" r="15"></circle></g>
+    </svg>
+    <div class="gauge-text">${inner}</div></div>`;
+}
 
 function soonRow(s, groups, justPaid) {
   const isGroup = s.kind === 'group';
@@ -17,14 +31,14 @@ function soonRow(s, groups, justPaid) {
   const href = isGroup ? groupHref(s.group) : '';
   const sub = s.paid ? html`<span>จ่ายแล้ววันนี้</span>`
     : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}<span>${s.items.length} รายการ</span>`
-    : s.item.carry ? html`<span class="tag late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(s.item, groups));
+    : s.item.carry ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(s.item, groups));
   const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : s.item.amount;
-  const uncounted = isExcluded(all[0], groups) ? html`<span class="tag off">${EXCLUDED_LABEL}</span>` : '';
+  const uncounted = isExcluded(all[0], groups) ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : '';
   const fresh = paidIds.some((id) => justPaid.has(id));
   const row = html`<div data-key="row" class="row ${s.paid ? 'is-paid' : ''} ${fresh ? 'just-paid' : ''}">
       ${isGroup ? html`<a class="row-mid" href="${href}"><span class="row-name">${name}</span><span class="row-sub">${sub}${uncounted}</span></a>`
         : html`<button type="button" class="row-mid" data-action="edit" data-id="${s.item.id}" aria-label="แก้ไข ${name}"><span class="row-name">${name}</span><span class="row-sub">${sub}${uncounted}</span></button>`}
-      <div class="row-amt">${baht(amount, { decimals: 0 })}</div>
+      <div class="row-amt">${bahtShort(amount)}</div>
       ${payButton(ids, paidIds, name, justPaid)}</div>`;
   return swipeRow((isGroup ? (s.excluded ? 'gx:' : 'g:') : 'i:') + (isGroup ? s.group : s.item.id), ids, name, row);
 }
@@ -41,38 +55,39 @@ export function render({ store, sync, justPaid = new Set() }) {
   const summaries = groupSummaries(items, groups, now).sort((a, b) => a.excluded - b.excluded || a.allPaid - b.allPaid || b.remaining - a.remaining);
   const ratio = total ? (total - remaining) / total : 0;
 
-  const summary = html`
-    <section class="summary" data-key="summary" aria-label="สรุปเดือนนี้">
-      <div class="sum-top"><span>${monthLabel(now)}</span>${items.length ? html`<button type="button" class="linkbtn ${remaining ? '' : 'all-paid'}" data-action="close-month">ปิดรอบเดือน</button>` : ''}</div>
-      <div class="amount-row"><div class="sum-big" data-count="${remaining}">${baht(remaining)}</div>${items.length ? eyeButton() : ''}</div>
-      <div class="sum-lbl">${remaining > 0 ? 'ยังต้องจ่ายเดือนนี้' : mine.length ? 'จ่ายครบทุกบิลแล้ว' : items.length ? 'ไม่มีบิลที่นับในยอดรวม' : 'ยังไม่มีบิล'}</div>
-      ${items.length ? html`<div class="progress" role="progressbar" aria-label="จ่ายไปแล้ว" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(ratio * 100)}"><i style="transform:scaleX(${ratio.toFixed(4)})"></i></div>
-      <div class="sum-foot"><span>จ่ายแล้ว <b>${paidCount} จาก ${mine.length}</b> บิล</span><span>ทั้งเดือน <b>${baht(total, { decimals: 0 })}</b></span></div>` : ''}
-      ${syncLine(store, sync)}
-    </section>`;
+  const full = mine.length > 0 && !remaining;
 
-  const soonList = html`
-    <div class="sec" data-key="soon-h">ใกล้ครบกำหนด<span>ภายใน 7 วัน</span></div>
-    ${soon.length ? html`<div class="list" data-key="soon">${soon.map((s) => soonRow(s, groups, justPaid))}</div>`
-    : html`<div class="list" data-key="soon-empty"><div class="empty">ไม่มีบิลใกล้ครบกำหนด</div></div>`}`;
+  const top = html`
+    <div class="top" data-key="top">${items.length ? eyeButton() : html`<span></span>`}<span>${monthLabel(now)}</span>
+      ${items.length ? html`<button type="button" class="btn-mini ${full ? 'all-paid' : ''}" data-action="close-month" aria-label="ปิดรอบเดือน">ปิดรอบ</button>` : html`<span></span>`}</div>`;
 
-  const groupList = html`
-    <div class="sec" data-key="groups-h">ทุกกลุ่ม<span>${summaries.length} กลุ่ม</span></div>
-    ${summaries.length ? html`<div class="list" data-key="groups">${summaries.map((g) => html`
-      <a class="row ${g.allPaid ? 'is-paid' : ''}" data-key="${'grp:' + g.name}" data-flip href="${groupHref(g.name)}">
+  const summary = items.length ? html`
+    <section class="hero" data-key="summary" aria-label="สรุปเดือนนี้">
+      ${gauge(ratio, full, html`<div class="soft">${remaining > 0 ? 'ยังต้องจ่าย' : mine.length ? 'จ่ายครบแล้ว' : 'ไม่มีบิลที่นับในยอดรวม'}</div>${bigAmount(remaining)}`)}
+      <span class="bubble ${full ? 'is-full' : ''}">${full ? `ครบ ${mine.length} บิล` : `จ่ายแล้ว ${paidCount} จาก ${mine.length} บิล`}</span>
+      <div class="hero-foot soft"><span>ทั้งเดือน ${bahtShort(total)}</span>${syncLine(store, sync)}</div>
+    </section>`
+    : html`<section class="hero" data-key="summary-empty"><div class="group-name">ยังไม่มีบิล</div>
+      <div class="hero-foot soft">${syncLine(store, sync)}</div>
+      <button type="button" class="bubble" data-action="add">เพิ่มบิลแรก</button></section>`;
+
+  const soonList = items.length ? html`<section class="card" data-key="soon">
+      <h2 class="card-head">ใกล้ครบกำหนด</h2>
+      ${soon.length ? soon.map((s) => soonRow(s, groups, justPaid)) : html`<div class="empty" data-key="none">ไม่มีบิลใกล้ครบกำหนด</div>`}
+    </section>` : '';
+
+  const groupList = summaries.length ? html`<section class="card" data-key="groups">
+      <h2 class="card-head">ทุกกลุ่ม</h2>
+      ${summaries.map((g) => html`<a class="row ${g.allPaid ? 'is-paid' : ''}" data-key="${'grp:' + g.name}" data-flip href="${groupHref(g.name)}">
         ${logoTile(g.meta.logo, g.name)}
-        <div class="row-mid"><div class="row-name">${g.name}</div>
-          <div class="row-sub"><span>${g.allPaid ? 'จ่ายครบแล้ว' : `จ่ายแล้ว ${g.paidCount} จาก ${g.items.length}`}</span>${g.excluded ? html`<span class="tag off">${EXCLUDED_LABEL}</span>` : g.uncounted > 0 ? html`<span>ไม่นับอีก ${baht(g.uncounted, { decimals: 0 })}</span>` : ''}</div>
-          <div class="bar"><i style="transform:scaleX(${(g.paidCount / g.items.length).toFixed(4)})"></i></div></div>
-        <div class="row-amt">${g.allPaid ? '' : baht(g.remaining, { decimals: 0 })}</div>
-        <span class="chev" aria-hidden="true">›</span></a>`)}</div>`
-    : html`<div class="list" data-key="groups-empty"><div class="empty">ยังไม่มีบิล กด "+ เพิ่มบิล" เพื่อเริ่ม</div></div>`}
-`;
+        <span class="row-mid"><span class="row-name">${g.name}</span>
+          <span class="row-sub"><span>${g.allPaid ? 'จ่ายครบแล้ว' : `จ่ายแล้ว ${g.paidCount} จาก ${g.items.length}`}</span>${g.excluded ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : g.uncounted > 0 ? html`<span>ไม่นับอีก ${bahtShort(g.uncounted)}</span>` : ''}</span></span>
+        <span class="row-amt">${g.allPaid ? '' : bahtShort(g.remaining)}</span>${raw(ICONS.next)}</a>`)}
+    </section>` : '';
 
   return html`<main class="screen" data-key="home">
     <h1 class="sr-only">BillTracker</h1>
     ${syncBanner(store, sync)}
-    <div class="cols"><div>${summary}${soonList}</div><div>${groupList}</div></div>
-    <button type="button" class="fab" data-action="add">+ เพิ่มบิล</button>
+    <div class="cols"><div>${top}${summary}${soonList}</div><div>${groupList}</div></div>
   </main>`;
 }

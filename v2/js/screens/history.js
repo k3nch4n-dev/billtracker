@@ -1,4 +1,5 @@
-import { html } from '../ui/dom.js';
+import { html, raw } from '../ui/dom.js';
+import { ICONS } from '../ui/icons.js';
 import { baht, sum } from '../logic/money.js';
 import { countedItems } from '../logic/totals.js';
 import { monthLabel, TH_MONTHS, TH_MONTHS_SHORT } from '../logic/dates.js';
@@ -14,17 +15,19 @@ export function render({ store }) {
   const max = Math.max(...bars.map((b) => b.total), 1);
   return html`<main class="screen" data-key="history">
     <h1 class="title">ประวัติ</h1>
-    <div class="list"><div class="hbar" role="img" aria-label="${'ยอดบิลรายเดือน: ' + bars.map((b) => b.label + ' ' + baht(b.total, { decimals: 0 })).join(', ')}">
-      ${bars.map((b) => html`<div class="${b.cur ? 'cur' : ''}"><i style="height:${Math.round((b.total / max) * 100)}px"></i>${b.label}</div>`)}
-    </div></div>
-    <div class="sec">รอบที่ปิดแล้ว<span>${history.length} เดือน</span></div>
-    ${history.length ? html`<div class="list">${history.map((h, idx) => ({ h, idx })).reverse().map(({ h, idx }) => {
+    <section class="card pad"><div class="hbar" role="img" aria-label="${'ยอดบิลรายเดือน: ' + bars.map((b) => b.label + ' ' + baht(b.total, { decimals: 0 })).join(', ')}">
+      ${bars.map((b) => html`<div class="${b.cur ? 'cur' : ''}"><i style="height:${Math.round((b.total / max) * 104)}px"></i>${b.label}</div>`)}
+    </div></section>
+    <section class="card">
+    <h2 class="card-head">รอบที่ปิดแล้ว</h2>
+    ${history.length ? history.map((h, idx) => ({ h, idx })).reverse().map(({ h, idx }) => {
       const counted = (h.items || []).filter((i) => !i.excluded);
       const paid = counted.filter((i) => i.paid).length;
       const n = counted.length;
-      return html`<button type="button" class="row" data-action="open-month" data-index="${idx}"><div class="row-mid"><div class="row-name">${h.label}</div>
-        <div class="row-sub">${paid === n ? `จ่ายครบ ${paid}/${n}` : `จ่าย ${paid}/${n} · ค้าง ${n - paid}`}</div></div>
-        <div class="row-amt">${baht(h.total, { decimals: 0 })}</div></button>`;
-    })}</div>` : html`<div class="list"><div class="empty">เริ่มเก็บเมื่อปิดรอบเดือนแรก</div></div>`}
+      return html`<button type="button" class="row" data-action="open-month" data-index="${idx}"><span class="row-mid"><span class="row-name">${h.label}</span>
+        <span class="row-sub"><span>${paid === n ? `จ่ายครบ ${paid}/${n}` : `จ่าย ${paid}/${n} · ค้าง ${n - paid}`}</span></span></span>
+        <span class="row-amt">${baht(h.total, { decimals: 0 })}</span>${raw(ICONS.next)}</button>`;
+    }) : html`<div class="empty">เริ่มเก็บเมื่อปิดรอบเดือนแรก</div>`}
+    </section>
   </main>`;
 }

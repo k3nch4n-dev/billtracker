@@ -1,48 +1,46 @@
-/* สี ฟอนต์ ระยะ ของทั้งแอป แก้ที่นี่ที่เดียว */
+/* สี ฟอนต์ ระยะ ของทั้งแอป แก้ที่นี่ที่เดียว ชื่อตรงกับ design system "BillTracker" */
 :root {
-  --paper: #F5F6F3;
-  --card: #FFFFFF;
-  --ink: #17191C;
-  --soft: #5C6168;
-  --line: #E3E5E1;
-  --accent: #2F5BE0;
-  --accent-ink: #FFFFFF;
-  --accent-soft: #E9EEFE;
-  --paid: #177A55;        /* ตัวหนังสือ/ปุ่มสีเขียว ผ่าน 4.5:1 */
-  --paid-fill: #1F9D6C;   /* แถบความคืบหน้า ไม่ใช่ตัวหนังสือ */
-  --on-paid: #FFFFFF;
-  --paid-soft: #E4F4EC;
-  --soon: #8A5300;
-  --soon-soft: #FCF1DF;
-  --late: #B23A2B;
-  --late-soft: #FBE7E4;
-  --scrim: rgba(18, 20, 24, .42);
-  --bar-bg: rgba(255, 255, 255, .94);
-  --toast: #1E2126;
+  --primary: #046ad6; --primary-pressed: #0458b2; --primary-light: #8cc4ff; --primary-soft: #ebf4ff; --on-primary: #ffffff;
+  --mist: #dbedff;      /* สีฟุ้งด้านบนของหน้า */
+  --canvas: #f5f6f8;    /* พื้นหน้า */
+  --card: #ffffff;
+  --fill: #f0f1f4;      /* ปุ่มรอง ช่องกรอก รางของเกจ */
+  --ink: #101114; --ink-soft: #62656d;
+  --paid: #027d4a; --paid-soft: #dff7ed;
+  --soon: #995b03; --late: #d12004;
+  --on-status: #ffffff; /* ตัวหนังสือบนพื้น paid และ late */
+  --gauge-track: #ffffff;
+  --scrim: rgba(8, 16, 30, .48);
+  --toast: #1a1d22;
+  --shadow-card: 0 4px 24px rgba(16, 42, 80, .05);
+  --shadow-float: 0 2px 6px rgba(16, 42, 80, .06), 0 10px 32px rgba(16, 42, 80, .14);
 
-  --font: 'IBM Plex Sans Thai', system-ui, sans-serif;
-  /* ขอบมนมี 3 ขนาดเท่านั้น */
-  --r-lg: 18px;   /* กล่องรายการ, sheet */
-  --r-md: 12px;   /* ปุ่ม, แถบแจ้ง, toast */
-  --r-pill: 999px; /* ป้ายสถานะ */
+  --font: 'Google Sans', system-ui, sans-serif;
+  --radius-tile: 16px; --radius-field: 20px; --radius-card: 28px; --radius-sheet: 36px; --radius-pill: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-8: 32px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --t-fast: 140ms;
-  --t-base: 220ms;
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --t-press: 120ms; --t-state: 220ms; --t-sheet-in: 340ms; --t-sheet-out: 200ms; --t-fill: 500ms;
   --tap: 44px;
-  --tabbar-h: calc(60px + env(safe-area-inset-bottom));
+  --bar-bottom: max(12px, calc(env(safe-area-inset-bottom) - 10px)); /* ระยะแถบเมนูจากขอบล่าง */
+  --bar-space: calc(var(--bar-bottom) + 68px);                       /* พื้นที่ที่แถบเมนูกินไป */
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #111214; --card: #1A1B1E; --ink: #EDEEEF; --soft: #8B8F94; --line: #2A2C30;
-    --accent: #7C9CFF; --accent-ink: #0E1430; --accent-soft: #1B2036;
-    --paid: #3FCB93; --paid-fill: #3FCB93; --on-paid: #111214; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
-    --late: #F07A6B; --late-soft: #3A1A16; --scrim: rgba(0, 0, 0, .6); --bar-bg: rgba(26, 27, 30, .94); --toast: #2B2E34;
+    --primary: #73b7ff; --primary-pressed: #99caff; --primary-light: #3075bf; --primary-soft: #182a3d; --on-primary: #011933;
+    --mist: #15293d; --canvas: #0e1013; --card: #1a1d22; --fill: #292d34; --ink: #f4f5f7; --ink-soft: #a5a9b2;
+    --paid: #62d9a7; --paid-soft: #143326; --soon: #ffc573; --late: #ff8573; --on-status: #0e1013; --gauge-track: #292d34;
+    --scrim: rgba(0, 0, 0, .6); --toast: #292d34;
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, .04);
+    --shadow-float: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 32px rgba(0, 0, 0, .6);
   }
 }
 :root[data-theme="dark"] {
-  --paper: #111214; --card: #1A1B1E; --ink: #EDEEEF; --soft: #8B8F94; --line: #2A2C30;
-  --accent: #7C9CFF; --accent-ink: #0E1430; --accent-soft: #1B2036;
-  --paid: #3FCB93; --paid-fill: #3FCB93; --on-paid: #111214; --paid-soft: #122820; --soon: #F0B054; --soon-soft: #33270F;
-  --late: #F07A6B; --late-soft: #3A1A16; --scrim: rgba(0, 0, 0, .6); --bar-bg: rgba(26, 27, 30, .94); --toast: #2B2E34;
+  --primary: #73b7ff; --primary-pressed: #99caff; --primary-light: #3075bf; --primary-soft: #182a3d; --on-primary: #011933;
+  --mist: #15293d; --canvas: #0e1013; --card: #1a1d22; --fill: #292d34; --ink: #f4f5f7; --ink-soft: #a5a9b2;
+  --paid: #62d9a7; --paid-soft: #143326; --soon: #ffc573; --late: #ff8573; --on-status: #0e1013; --gauge-track: #292d34;
+  --scrim: rgba(0, 0, 0, .6); --toast: #292d34;
+  --shadow-card: 0 0 0 1px rgba(255, 255, 255, .04);
+  --shadow-float: 0 0 0 1px rgba(255, 255, 255, .08), 0 10px 32px rgba(0, 0, 0, .6);
 }

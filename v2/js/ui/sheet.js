@@ -67,8 +67,8 @@ function dragToClose(sheet, head, close) {
   head.addEventListener('pointercancel', end);
 }
 
-/** เปิด sheet ด้วย HTML ที่ให้มา คืนฟังก์ชันปิด */
-export function openSheet(content, { onClose, label = '' } = {}) {
+/** เปิด sheet ด้วย HTML ที่ให้มา คืนฟังก์ชันปิด focus = selector ที่ให้โฟกัสตอนเปิด */
+export function openSheet(content, { onClose, label = '', focus = '' } = {}) {
   hideToast();
   const scrim = document.createElement('div');
   scrim.className = 'scrim';
@@ -79,15 +79,14 @@ export function openSheet(content, { onClose, label = '' } = {}) {
   if (label) sheet.setAttribute('aria-label', label);
   sheet.innerHTML = html`
     <div class="sheet-head"><div class="grab" aria-hidden="true"></div>
-      <button type="button" class="sheet-close" aria-label="ปิด">${raw(ICONS.close)}</button></div>
+      <button type="button" class="icon-btn sheet-close" aria-label="ปิด">${raw(ICONS.close)}</button></div>
     <div class="sheet-body">${content}</div>`.toString();
   const head = sheet.querySelector('.sheet-head');
   const body = sheet.querySelector('.sheet-body');
   // หัวข้ออยู่กับที่คู่กับปุ่มปิด ส่วนเนื้อหาเลื่อนข้างใต้
   const title = body.querySelector('h2');
   if (title) head.querySelector('.sheet-close').before(title);
-  body.addEventListener('scroll', () => sheet.classList.toggle('scrolled', body.scrollTop > 0), { passive: true });
-  wrapButtons(sheet, '.btn.primary, .btn.danger');
+  wrapButtons(sheet, '.btn.primary, .btn.danger, .keypad button');
   document.body.append(scrim, sheet);
   lockPage();
   const unfollow = followKeyboard(sheet);
@@ -98,7 +97,7 @@ export function openSheet(content, { onClose, label = '' } = {}) {
   requestAnimationFrame(() => {
     scrim.classList.add('open');
     sheet.classList.add('open');
-    const first = body.querySelector('button, input, select, textarea') || head.querySelector('button');
+    const first = (focus && sheet.querySelector(focus)) || body.querySelector('button, input, select, textarea') || head.querySelector('button');
     if (first) first.focus({ preventScroll: true });
   });
 
@@ -119,7 +118,7 @@ export function openSheet(content, { onClose, label = '' } = {}) {
   const onKey = (e) => {
     if (e.key === 'Escape') { close(null); return; }
     if (e.key !== 'Tab') return;
-    const f = [...sheet.querySelectorAll('button, input, select, textarea, a[href], summary')].filter((x) => !x.disabled && x.offsetParent !== null);
+    const f = [...sheet.querySelectorAll('button, input, select, textarea, a[href], summary')].filter((x) => !x.disabled && x.tabIndex >= 0 && x.offsetParent !== null);
     if (!f.length) return;
     const first = f[0], last = f[f.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }

@@ -1,5 +1,8 @@
 // ฟอร์มเพิ่ม/แก้บิล และตั้งค่ากลุ่ม (เปิดเป็น sheet)
-import { html } from '../ui/dom.js';
+import { html, raw } from '../ui/dom.js';
+import { ICONS } from '../ui/icons.js';
+import { slideHtml, wireSlide } from '../ui/slide.js';
+import { money } from './common.js';
 import { logoTile } from '../ui/logo.js';
 import { fileToLogo } from '../ui/image.js';
 import { LOGO_ICONS, LOGO_BRANDS, parseLogo } from '../logic/logo.js';
@@ -10,8 +13,14 @@ import { KEYS } from '../store.js';
 import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
 import { EXCLUDED_LABEL } from '../logic/totals.js';
 import { cardAmounts } from '../logic/card.js';
+import { groupName } from '../logic/dates.js';
+import { bahtShort, sum } from '../logic/money.js';
+import { pressKey, group as groupDigits } from '../logic/amount-input.js';
 
 const num = (n) => Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* จอสัมผัสใช้แป้นตัวเลขของแอป ไม่เปิดแป้นพิมพ์ของเครื่อง */
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 export const field = (id, label, input, hint = '') => html`
   <div class="field" data-field="${id}">
@@ -68,15 +77,15 @@ export function openItemForm(ctx, opts = {}) {
     <form class="form" novalidate>
       <h2>${title}</h2>
       <div class="field amount-field" data-field="amount">
-        <label for="f-amount">ยอดต่อเดือน (บาท)</label>
-        <input id="f-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${src && src.amount ? src.amount : ''}">
+        <label for="f-amount">ยอดต่อเดือน</label>
+        <label class="amount-line"><span aria-hidden="true">฿</span><input id="f-amount" name="amount" inputmode="${TOUCH ? 'none' : 'decimal'}" autocomplete="off" placeholder="0" aria-label="ยอดต่อเดือน (บาท)" value="${src && src.amount ? groupDigits(src.amount) : ''}"></label>
         <p class="field-msg" id="m-amount" aria-live="polite"></p>
       </div>
       ${field('name', 'ชื่อบิล', html`<input id="f-name" name="name" autocomplete="off" placeholder="เช่น ผ่อนหูฟัง" value="${src ? src.name : ''}">`)}
       <div class="field" data-field="group">
         <span class="label" id="l-group">กลุ่ม</span>
         <input type="hidden" name="group" value="${startGroup}">
-        <div class="chips" role="radiogroup" aria-labelledby="l-group">
+        <div class="chips scroll" role="radiogroup" aria-labelledby="l-group">
           ${groups.map((g) => html`<button type="button" class="chip" role="radio" aria-checked="${g === startGroup}" data-chip="${g}">${g}</button>`)}
           <button type="button" class="chip add" data-chip-new aria-expanded="false">+ กลุ่มใหม่</button>
         </div>
@@ -85,7 +94,7 @@ export function openItemForm(ctx, opts = {}) {
       </div>
       <label class="check"><input type="checkbox" name="excluded"> <span data-excluded-label></span></label>
       <details class="more" ${hasMore ? html`open` : ''}>
-        <summary>ดูรายละเอียด</summary>
+        <summary>ดูรายละเอียด${raw(ICONS.next)}</summary>
         <div class="more-body">
           <div class="split">
             ${field('current', 'งวดปัจจุบัน', html`<input id="f-current" name="current" inputmode="numeric" value="${src && src.current != null ? src.current : ''}">`)}
@@ -97,12 +106,15 @@ export function openItemForm(ctx, opts = {}) {
           <label class="check"><input type="checkbox" name="must" ${src && src.must ? html`checked` : ''}> บิลจำเป็น</label>
         </div>
       </details>
-      <div class="btnrow">
-        ${editing ? html`<button type="button" class="btn quiet" data-form="copy">ทำซ้ำ</button>` : ''}
-        <button type="submit" class="btn primary">${editing ? 'บันทึก' : 'เพิ่มบิล'}</button>
-      </div>
       ${editing ? html`<button type="button" class="btn ghost-danger" data-form="delete">ลบบิลนี้</button>` : ''}
-    </form>`, { label: title });
+      <div class="form-foot">
+        <div class="keypad" role="group" aria-label="แป้นตัวเลข">${[...'123456789.0x'].map((k) => html`<button type="button" data-num="${k}" ${k === 'x' ? html`aria-label="ลบ"` : k === '.' ? html`aria-label="จุด"` : ''}>${k === 'x' ? raw(ICONS.back) : k}</button>`)}</div>
+        <div class="btnrow">
+          ${editing ? html`<button type="button" class="btn quiet" data-form="copy">ทำซ้ำ</button>` : ''}
+          <button type="submit" class="btn primary">${editing ? 'บันทึก' : 'เพิ่มบิล'}</button>
+        </div>
+      </div>
+    </form>`, { label: title, focus: editing && TOUCH ? '.sheet-close' : '#f-amount' });
 
   const form = sheet.querySelector('form');
   const groupInput = form.elements.group;
@@ -149,6 +161,9 @@ export function openItemForm(ctx, opts = {}) {
     }
   });
   newGroup.addEventListener('input', () => { groupInput.value = newGroup.value.trim(); groupHint.textContent = ''; syncExcluded(); });
+  wireAmount(form, editing);
+  const chosen = form.querySelector('.chips.scroll [aria-checked="true"]');
+  if (chosen) chosen.parentElement.scrollLeft = chosen.offsetLeft - chosen.parentElement.offsetLeft - 20;
   wireCalc(form);
 
   form.addEventListener('submit', (e) => {
@@ -162,6 +177,51 @@ export function openItemForm(ctx, opts = {}) {
     if (ctx.flash) ctx.flash(saved.id);
     close();
     toast(editing ? `บันทึก "${data.name}" แล้ว` : `เพิ่ม "${data.name}" ใน${data.group || 'ทั่วไป'} แล้ว`);
+  });
+}
+
+/** ช่องยอดเงิน: ความกว้างตามตัวเลข และแป้นตัวเลขบนจอสัมผัส (ซ่อนเมื่อไปพิมพ์ช่องอื่น) */
+function wireAmount(form, startHidden) {
+  const input = form.elements.amount;
+  const line = input.parentElement;
+  const fit = () => {
+    const commas = (input.value.match(/[,.]/g) || []).length;
+    input.style.width = `${Math.max(1, input.value.length - commas * 0.55) + 0.15}ch`;
+    line.classList.toggle('is-long', input.value.length > 9);
+  };
+  const keypad = (on) => form.classList.toggle('kp-off', !on);
+  keypad(!startHidden);
+  fit();
+  input.addEventListener('input', fit);
+  input.addEventListener('blur', () => { input.value = groupDigits(input.value); fit(); });
+  line.addEventListener('click', () => keypad(true));
+  form.addEventListener('focusin', (e) => {
+    if (e.target === input) keypad(true);
+    else if (e.target.matches('input:not([type=checkbox]), textarea')) keypad(false);
+  });
+  form.addEventListener('click', (e) => {
+    const key = e.target.closest('[data-num]');
+    if (!key) return;
+    input.value = pressKey(input.value, key.dataset.num);
+    input.dispatchEvent(new Event('input'));
+    if (form.querySelector('.amount-field.invalid')) showErrors(form, {});
+  });
+}
+
+/** จ่ายทุกบิลที่ยังไม่จ่ายในกลุ่ม ยืนยันด้วยการเลื่อน */
+export function openPayAll(ctx, name, onPay) {
+  const unpaid = ctx.store.state.items.filter((i) => groupName(i) === name && !i.paid);
+  if (!unpaid.length) return;
+  const total = sum(unpaid);
+  const { sheet, close } = openSheet(html`
+    <h2>จ่ายทั้งหมด</h2>
+    <div class="amount ${total >= 1e6 ? 'is-long' : ''}">${money(total)}</div>
+    <div class="kv"><span>กลุ่ม</span><b>${name}</b></div>
+    <div class="kv"><span>จำนวน</span><b>${unpaid.length} บิล</b></div>
+    ${slideHtml('เลื่อนเพื่อจ่าย', `จ่ายทั้งหมด ${bahtShort(total)}`)}`, { label: 'จ่ายทั้งหมด', focus: '.sheet-close' });
+  wireSlide(sheet.querySelector('[data-slide]'), {
+    doneLabel: 'จ่ายแล้ว',
+    onDone: () => setTimeout(() => { close(); onPay(unpaid.map((i) => i.id), name); }, 500),
   });
 }
 
@@ -231,10 +291,11 @@ function wireCalc(form) {
       el.planPer.value = last.per; el.planLast.value = last.last; el.planClear.value = '';
       const cur = parseInt(el.current.value, 10) || 1;
       if (!el.current.value) el.current.value = 1;
-      el.amount.value = amountForTerm(last, cur, parseInt(el.total.value, 10));
+      el.amount.value = groupDigits(amountForTerm(last, cur, parseInt(el.total.value, 10)));
+      el.amount.dispatchEvent(new Event('input'));
       el.amount.classList.add('filled');
       setTimeout(() => el.amount.classList.remove('filled'), 700);
-      out.textContent = `ใส่ยอด ฿${num(el.amount.value)} ให้แล้ว` + (last.last !== last.per && cur < parseInt(el.total.value, 10) ? ` งวดสุดท้ายจะเปลี่ยนเป็น ฿${num(last.last)} เองตอนปิดรอบ` : '');
+      out.textContent = `ใส่ยอด ฿${el.amount.value} ให้แล้ว` + (last.last !== last.per && cur < parseInt(el.total.value, 10) ? ` งวดสุดท้ายจะเปลี่ยนเป็น ฿${num(last.last)} เองตอนปิดรอบ` : '');
     }
     if (e.target.closest('[data-calc-clear]')) {
       el.planPer.value = ''; el.planLast.value = ''; el.planClear.value = '1';
@@ -306,8 +367,8 @@ export function openGroupForm(ctx, name, onRenamed) {
       <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL}ทั้งกลุ่ม</label>
       <label class="check"><input type="checkbox" name="isCard" ${meta.isCard ? html`checked` : ''}> เป็นบัตรเครดิต</label>
       <div class="split card-only" ${meta.isCard ? '' : html`hidden`}>
-        ${field('full', 'ยอดเต็มรอบนี้', html`<input id="f-full" name="full" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estFull)}" value="${card.full || ''}">`)}
-        ${field('min', 'ขั้นต่ำ', html`<input id="f-min" name="min" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estMin)}" value="${card.min || ''}">`)}
+        ${field('full', 'ยอดเต็มรอบนี้', html`<input id="f-full" name="full" inputmode="decimal" placeholder="${'ประมาณ ' + Math.round(est.estFull).toLocaleString('th-TH')}" value="${card.full || ''}">`)}
+        ${field('min', 'ขั้นต่ำ', html`<input id="f-min" name="min" inputmode="decimal" placeholder="${'ประมาณ ' + Math.round(est.estMin).toLocaleString('th-TH')}" value="${card.min || ''}">`)}
       </div>
       <p class="field-msg card-only" ${meta.isCard ? '' : html`hidden`}>ว่างไว้ = ใช้ยอดประมาณ ล้างเมื่อปิดรอบเดือน</p>
       <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>

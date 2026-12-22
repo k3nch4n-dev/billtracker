@@ -1,18 +1,29 @@
 import { html, raw } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { hx } from '../ui/haptics.js';
-import { isMasked } from '../logic/money.js';
+import { isMasked, baht } from '../logic/money.js';
 import { dueText } from '../logic/dates.js';
 
 export function dueTag(days, dueDay) {
   const t = dueText(days, dueDay);
   if (!t) return '';
-  return t.tone === 'ok' ? html`<span>${t.text}</span>` : html`<span class="tag ${t.tone}">${t.text}</span>`;
+  return t.tone === 'ok' ? html`<span>${t.text}</span>` : html`<span class="status ${t.tone}">${t.text}</span>`;
 }
 
 export const groupHref = (name) => '#/group/' + encodeURIComponent(name);
 
-const CHECK = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+const CHECK = raw(ICONS.check);
+
+/** ยอดหลักของหน้า สตางค์ตัวเล็กกว่า */
+export function money(n) {
+  const [int, dec] = baht(n).split('.');
+  return html`${int}${dec ? html`<small>.${dec}</small>` : ''}`;
+}
+
+/** ยอดตัวใหญ่ที่วิ่งไปหาค่าใหม่ได้ ย่อขนาดเมื่อเกินหลักแสน */
+export function bigAmount(n) {
+  return html`<div class="amount ${Math.abs(n) >= 1e6 ? 'is-long' : ''}" data-count="${n}">${money(n)}</div>`;
+}
 
 /**
  * ปุ่ม "จ่าย" (ids ที่ยังไม่จ่าย) หรือ ✓ (กดเพื่อยกเลิกจ่าย)
@@ -30,7 +41,7 @@ export function swipeRow(key, ids, name, rowHtml, delId = '') {
 }
 
 /** ปุ่มรูปตา ซ่อน/แสดงยอดเงินทั้งแอป */
-export function eyeButton() {
+export function eyeButton(cls = 'is-float') {
   const m = isMasked();
-  return html`<button type="button" class="eye" data-key="eye" data-action="toggle-amounts" aria-pressed="${m}" aria-label="${m ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}">${raw(m ? ICONS.eyeOff : ICONS.eye)}</button>`;
+  return html`<button type="button" class="icon-btn ${cls}" data-key="eye" data-action="toggle-amounts" aria-pressed="${m}" aria-label="${m ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'}">${raw(m ? ICONS.eyeOff : ICONS.eye)}</button>`;
 }

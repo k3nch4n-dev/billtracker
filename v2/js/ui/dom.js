@@ -14,7 +14,10 @@ function part(v) {
 
 export function html(strings, ...values) {
   let out = strings[0];
-  values.forEach((v, i) => { out += part(v) + strings[i + 1]; });
+  values.forEach((v, i) => {
+    // aria-checked="${false}" ต้องได้คำว่า false ไม่ใช่ค่าว่าง
+    out += (v === false && /\saria-[a-z]+="$/.test(strings[i]) ? 'false' : part(v)) + strings[i + 1];
+  });
   return new Raw(out);
 }
 
