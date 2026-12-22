@@ -50,7 +50,10 @@ self.addEventListener('push', (e) => {
     body: d.body || '',
     icon: 'icons/icon-192.png',
     badge: 'icons/icon-192.png',
+    // แท็กซ้ำจะทับของเดิมแบบเงียบ ต้องบอกให้เด้งและมีเสียงทุกครั้ง
     tag: d.tag || undefined,
+    renotify: !!d.tag,
+    silent: false,
     data: { url: d.url || '' },
   }));
 });
