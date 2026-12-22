@@ -86,7 +86,7 @@ a.row:active, .row:has(> a.row-mid:active) { background: var(--paper); }
 .kv > span { color: var(--soft); }
 
 /* ---------- ปุ่ม ---------- */
-.btn { min-height: 48px; padding: 0 16px; border-radius: var(--r-md); border: 1px solid transparent; font-weight: 600; font-size: 15px; cursor: pointer;
+.btn { white-space: nowrap; min-height: 48px; padding: 0 16px; border-radius: var(--r-md); border: 1px solid transparent; font-weight: 600; font-size: 15px; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   transition: transform var(--t-fast) ease, background-color var(--t-base) ease, opacity var(--t-base) ease; }
 .btn:active { transform: scale(.97); }
@@ -234,11 +234,10 @@ a.row:active, .row:has(> a.row-mid:active) { background: var(--paper); }
 .chip.add { color: var(--accent); border-style: dashed; }
 .newgroup { margin-top: 8px; }
 .more { margin: 4px 0 8px; border-top: 1px solid var(--line); }
-.more summary { display: flex; align-items: baseline; gap: 8px; min-height: var(--tap); padding: 12px 2px; cursor: pointer; list-style: none; color: var(--accent); font-weight: 600; font-size: 14px; }
+.more summary { display: flex; align-items: baseline; gap: 8px; min-height: var(--tap); padding: 12px 2px; cursor: pointer; list-style: none; white-space: nowrap; color: var(--accent); font-weight: 600; font-size: 14px; }
 .more summary::-webkit-details-marker { display: none; }
 .more summary::after { content: '⌄'; margin-left: auto; transition: transform var(--t-base) var(--ease-out); }
 .more[open] summary::after { transform: rotate(180deg); }
-.more summary span { color: var(--soft); font-weight: 400; font-size: 12.5px; }
 .more[open] .more-body { animation: reveal 220ms var(--ease-out); }
 @keyframes reveal { from { opacity: 0; transform: translateY(-4px); } }
 .check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); font-size: 14px; cursor: pointer; }

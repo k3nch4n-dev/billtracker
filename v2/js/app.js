@@ -33,8 +33,8 @@ applyTheme(localStorage.getItem(KEYS.theme) || 'auto');
 const sync = createSync(store, {
   onState: () => render(),
   askConflict: async () => ask({
-    title: 'ข้อมูลในเครื่องกับบน GitHub ไม่ตรงกัน',
-    body: 'มีการแก้ไขทั้งสองฝั่งตั้งแต่ซิงก์ครั้งล่าสุด เลือกว่าจะใช้ของฝั่งไหน อีกฝั่งจะถูกเก็บสำรองไว้ในเครื่องนี้',
+    title: 'ใช้ข้อมูลฝั่งไหน',
+    body: 'แก้ไว้ทั้งในเครื่องและบน GitHub อีกฝั่งจะถูกสำรองไว้',
     actions: [{ id: 'remote', label: 'ใช้ของ GitHub' }, { id: 'local', label: 'ใช้ของเครื่องนี้', style: 'primary' }],
   }),
 });
@@ -103,11 +103,10 @@ async function askCloseMonth() {
   const notCounted = unpaid.length - unpaidCounted.length;
   const label = monthLabel();
   const lines = [
-    `จ่ายแล้ว เริ่มใหม่เดือนหน้า ${p.reset} รายการ`,
-    unpaidCounted.length ? `ยังไม่จ่าย ยกไปเดือนหน้า ${unpaidCounted.length} รายการ (${baht(sum(unpaidCounted), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
-    notCounted ? `บิลที่${EXCLUDED_LABEL} ยังไม่จ่าย ยกไปอีก ${notCounted} รายการ` : '',
+    `จ่ายแล้ว ${p.reset} รายการ`,
+    unpaidCounted.length ? `ยกไปเดือนหน้า ${unpaidCounted.length} รายการ (${baht(sum(unpaidCounted), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
+    notCounted ? `${EXCLUDED_LABEL} ยกไป ${notCounted} รายการ` : '',
     p.finishing.length ? `ผ่อนจบรอบนี้: ${p.finishing.join(', ')}` : '',
-    'ยอดเดือนนี้จะเก็บไว้ในประวัติ',
   ].filter(Boolean);
   const ok = await ask({
     title: `ปิดรอบ${label}`,
@@ -175,7 +174,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'push-off') {
     const ok = await ask({
       title: 'ปิดแจ้งเตือนในเครื่องนี้?',
-      body: 'จะไม่ได้รับแจ้งเตือนบิลในเครื่องนี้อีก เปิดใหม่ได้ทุกเมื่อ',
+      body: 'เปิดใหม่ได้ทุกเมื่อ',
       actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ปิดแจ้งเตือน', style: 'primary' }],
     });
     if (ok !== 'yes') return;
@@ -184,8 +183,8 @@ document.addEventListener('click', async (e) => {
   if (a === 'sync-now') { await sync.run(); if (sync.status.state === 'ok') toast('ซิงก์เรียบร้อย'); }
   if (a === 'force-pull') {
     const ok = await ask({
-      title: 'ดึงข้อมูลจาก GitHub มาทับเครื่องนี้?',
-      body: 'ข้อมูลในเครื่องนี้จะถูกแทนที่ด้วยของบน GitHub ของเดิมจะเก็บสำรองไว้ในเครื่อง',
+      title: 'ดึงจาก GitHub มาทับ?',
+      body: 'ข้อมูลในเครื่องนี้จะถูกแทนที่ โดยสำรองของเดิมไว้',
       actions: [{ id: 'no', label: 'ยังก่อน' }, { id: 'yes', label: 'ดึงมาทับ', style: 'primary' }],
     });
     if (ok !== 'yes') return;

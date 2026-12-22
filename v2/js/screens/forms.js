@@ -2,7 +2,6 @@
 import { html } from '../ui/dom.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
-import { groupName } from '../logic/dates.js';
 import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup } from '../logic/items.js';
 import { KEYS } from '../store.js';
 import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
@@ -57,7 +56,7 @@ export function openItemForm(ctx, opts = {}) {
   const groups = groupNames(store.state.items);
   const startGroup = src ? (src.group || '') : (opts.group || store.storage.getItem(KEYS.lastGroup) || groups[0] || '');
   const meta = (g) => store.state.groups[g || 'ทั่วไป'] || {};
-  const dueHint = (g) => (meta(g).due ? `ว่างไว้ = ใช้วันที่ ${meta(g).due} ของกลุ่ม ${g}` : 'ว่างไว้ถ้าไม่มีวันครบกำหนด');
+  const dueHint = (g) => (meta(g).due ? `ว่างไว้ = วันที่ ${meta(g).due} ตามกลุ่ม` : '');
   const groupInfo = (g) => [meta(g).due ? `ครบกำหนดวันที่ ${meta(g).due} ตามกลุ่ม` : '', meta(g).excluded ? `กลุ่มนี้${EXCLUDED_LABEL}` : ''].filter(Boolean).join(' · ');
   const hasMore = src && (src.total || src.current || src.due || src.note || src.must || src.plan);
   const title = editing ? 'แก้ไขบิล' : opts.copy ? 'ทำซ้ำบิล' : 'เพิ่มบิล';
@@ -83,7 +82,7 @@ export function openItemForm(ctx, opts = {}) {
       </div>
       <label class="check"><input type="checkbox" name="excluded"> <span data-excluded-label></span></label>
       <details class="more" ${hasMore ? html`open` : ''}>
-        <summary>รายละเอียดเพิ่มเติม<span>งวดผ่อน คำนวณยอดผ่อน วันครบกำหนด โน้ต</span></summary>
+        <summary>ดูรายละเอียด</summary>
         <div class="more-body">
           <div class="split">
             ${field('current', 'งวดปัจจุบัน', html`<input id="f-current" name="current" inputmode="numeric" value="${src && src.current != null ? src.current : ''}">`)}
@@ -92,7 +91,7 @@ export function openItemForm(ctx, opts = {}) {
           ${calcSection(src && src.plan)}
           ${field('due', 'ครบกำหนดวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${src && src.due ? src.due : ''}">`, dueHint(startGroup))}
           ${field('note', 'โน้ต', html`<textarea id="f-note" name="note" rows="3" autocomplete="off" placeholder="เช่น ยอดเต็ม เลขบัญชี หรือวิธีจ่าย">${src ? src.note || '' : ''}</textarea>`)}
-          <label class="check"><input type="checkbox" name="must" ${src && src.must ? html`checked` : ''}> บิลจำเป็น เช่น น้ำ ไฟ ประกัน</label>
+          <label class="check"><input type="checkbox" name="must" ${src && src.must ? html`checked` : ''}> บิลจำเป็น</label>
         </div>
       </details>
       <div class="btnrow">
@@ -112,7 +111,7 @@ export function openItemForm(ctx, opts = {}) {
     const byGroup = !!meta(groupInput.value).excluded;
     exBox.disabled = byGroup;
     exBox.checked = byGroup || ownExcluded;
-    form.querySelector('[data-excluded-label]').textContent = EXCLUDED_LABEL + (byGroup ? ' (ตั้งไว้ทั้งกลุ่ม)' : ' เช่น บิลที่คนอื่นจ่าย');
+    form.querySelector('[data-excluded-label]').textContent = EXCLUDED_LABEL + (byGroup ? ' (ตั้งไว้ทั้งกลุ่ม)' : '');
   };
   exBox.addEventListener('change', () => { ownExcluded = exBox.checked; });
   syncExcluded();
@@ -250,20 +249,19 @@ export function openGroupForm(ctx, name, onRenamed) {
   const { store } = ctx;
   const meta = store.state.groups[name] || {};
   const card = (store.state.finance.cards || {})[name] || {};
-  const count = store.state.items.filter((i) => groupName(i) === name).length;
   const est = cardAmounts(store.state, name);
   const { sheet, close } = openSheet(html`
     <form class="form" novalidate>
       <h2>ตั้งค่ากลุ่ม</h2>
-      ${field('name', 'ชื่อกลุ่ม', html`<input id="f-name" name="name" autocomplete="off" value="${name}">`, `เปลี่ยนชื่อแล้วบิลทั้ง ${count} รายการจะย้ายตามไป`)}
-      ${field('due', 'ครบกำหนดทุกวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${meta.due || ''}">`, 'บิลในกลุ่มที่ไม่ได้ตั้งวันเอง จะใช้วันนี้')}
-      <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL}ทั้งกลุ่ม เช่น บิลที่คนอื่นจ่าย</label>
-      <label class="check"><input type="checkbox" name="isCard" ${meta.isCard ? html`checked` : ''}> กลุ่มนี้เป็นบัตรเครดิต (เปิดตัวช่วยจ่ายบัตร)</label>
+      ${field('name', 'ชื่อกลุ่ม', html`<input id="f-name" name="name" autocomplete="off" value="${name}">`, '')}
+      ${field('due', 'ครบกำหนดทุกวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${meta.due || ''}">`, 'ใช้กับบิลที่ไม่ได้ตั้งวันเอง')}
+      <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL}ทั้งกลุ่ม</label>
+      <label class="check"><input type="checkbox" name="isCard" ${meta.isCard ? html`checked` : ''}> เป็นบัตรเครดิต</label>
       <div class="split card-only" ${meta.isCard ? '' : html`hidden`}>
         ${field('full', 'ยอดเต็มรอบนี้', html`<input id="f-full" name="full" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estFull)}" value="${card.full || ''}">`)}
         ${field('min', 'ขั้นต่ำ', html`<input id="f-min" name="min" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estMin)}" value="${card.min || ''}">`)}
       </div>
-      <p class="field-msg card-only" ${meta.isCard ? '' : html`hidden`}>ว่างไว้ แอปจะประมาณให้: ยอดเต็มจากบิลในกลุ่มนี้ ขั้นต่ำ 8% ใส่ตัวเลขจากใบแจ้งหนี้เมื่อได้ แล้วจะล้างตอนปิดรอบ</p>
+      <p class="field-msg card-only" ${meta.isCard ? '' : html`hidden`}>ว่างไว้ = ใช้ยอดประมาณ ล้างเมื่อปิดรอบเดือน</p>
       <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>
     </form>`, { label: 'ตั้งค่ากลุ่ม' });
   const form = sheet.querySelector('form');

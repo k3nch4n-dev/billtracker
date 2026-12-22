@@ -15,7 +15,7 @@ function soonRow(s, groups, justPaid) {
   const name = isGroup ? s.group : s.item.name;
   const href = isGroup ? groupHref(s.group) : '';
   const sub = s.paid ? html`<span>จ่ายแล้ววันนี้</span>`
-    : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}<span>${s.items.length} รายการในกลุ่ม</span>`
+    : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}<span>${s.items.length} รายการ</span>`
     : s.item.carry ? html`<span class="tag late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(s.item, groups));
   const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : s.item.amount;
   const uncounted = isExcluded(all[0], groups) ? html`<span class="tag off">${EXCLUDED_LABEL}</span>` : '';
@@ -53,7 +53,7 @@ export function render({ store, sync, justPaid = new Set() }) {
   const soonList = html`
     <div class="sec" data-key="soon-h">ใกล้ครบกำหนด<span>ภายใน 7 วัน</span></div>
     ${soon.length ? html`<div class="list" data-key="soon">${soon.map((s) => soonRow(s, groups, justPaid))}</div>`
-    : html`<div class="list" data-key="soon-empty"><div class="empty">ไม่มีบิลที่ครบกำหนดใน 7 วันนี้<br>ใส่วันครบกำหนดให้บิลหรือกลุ่ม แล้วบิลจะขึ้นที่นี่</div></div>`}`;
+    : html`<div class="list" data-key="soon-empty"><div class="empty">ไม่มีบิลใกล้ครบกำหนด</div></div>`}`;
 
   const groupList = html`
     <div class="sec" data-key="groups-h">ทุกกลุ่ม<span>${summaries.length} กลุ่ม</span></div>
