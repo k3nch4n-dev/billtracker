@@ -30,6 +30,7 @@ export function parseItemForm(f) {
       current, total, due,
       must: !!f.must,
       note: String(f.note || '').trim(),
+      ...(f.excluded === undefined ? {} : { excluded: f.excluded ? true : undefined }),
       ...(plan ? { plan } : f.planClear ? { plan: undefined } : {}),
     },
   };

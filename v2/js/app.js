@@ -105,7 +105,7 @@ async function askCloseMonth() {
   const lines = [
     `จ่ายแล้ว เริ่มใหม่เดือนหน้า ${p.reset} รายการ`,
     unpaidCounted.length ? `ยังไม่จ่าย ยกไปเดือนหน้า ${unpaidCounted.length} รายการ (${baht(sum(unpaidCounted), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
-    notCounted ? `กลุ่มที่${EXCLUDED_LABEL} ยังไม่จ่าย ยกไปอีก ${notCounted} รายการ` : '',
+    notCounted ? `บิลที่${EXCLUDED_LABEL} ยังไม่จ่าย ยกไปอีก ${notCounted} รายการ` : '',
     p.finishing.length ? `ผ่อนจบรอบนี้: ${p.finishing.join(', ')}` : '',
     'ยอดเดือนนี้จะเก็บไว้ในประวัติ',
   ].filter(Boolean);
