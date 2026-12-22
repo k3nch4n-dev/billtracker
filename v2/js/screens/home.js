@@ -4,6 +4,7 @@ import { monthLabel, effectiveDue } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
+import { logoTile } from '../ui/logo.js';
 import { dueTag, groupHref, payButton, swipeRow, eyeButton } from './common.js';
 import { syncBanner, syncLine } from './settings.js';
 
@@ -59,6 +60,7 @@ export function render({ store, sync, justPaid = new Set() }) {
     <div class="sec" data-key="groups-h">ทุกกลุ่ม<span>${summaries.length} กลุ่ม</span></div>
     ${summaries.length ? html`<div class="list" data-key="groups">${summaries.map((g) => html`
       <a class="row ${g.allPaid ? 'is-paid' : ''}" data-key="${'grp:' + g.name}" data-flip href="${groupHref(g.name)}">
+        ${logoTile(g.meta.logo, g.name)}
         <div class="row-mid"><div class="row-name">${g.name}</div>
           <div class="row-sub"><span>${g.allPaid ? 'จ่ายครบแล้ว' : `จ่ายแล้ว ${g.paidCount} จาก ${g.items.length}`}</span>${g.excluded ? html`<span class="tag off">${EXCLUDED_LABEL}</span>` : g.uncounted > 0 ? html`<span>ไม่นับอีก ${baht(g.uncounted, { decimals: 0 })}</span>` : ''}</div>
           <div class="bar"><i style="transform:scaleX(${(g.paidCount / g.items.length).toFixed(4)})"></i></div></div>

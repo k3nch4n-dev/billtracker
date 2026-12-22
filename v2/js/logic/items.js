@@ -1,5 +1,6 @@
 // เพิ่ม แก้ ลบ บิล และจัดการกลุ่ม (ฟังก์ชันล้วน ทำงานกับ state ที่ส่งเข้ามา)
 import { groupName } from './dates.js';
+import { parseLogo } from './logo.js';
 
 const intOrNull = (v) => (v === '' || v == null || isNaN(parseInt(v, 10)) ? null : parseInt(v, 10));
 
@@ -74,7 +75,7 @@ export function groupNames(items) {
 }
 
 /**
- * บันทึกการตั้งค่ากลุ่ม: เปลี่ยนชื่อ (ย้ายบิล วันครบกำหนด และยอดบัตรตามไปด้วย), วันครบกำหนด, บัตรเครดิต, ยอดบัตร, ไม่นับในยอดรวม
+ * บันทึกการตั้งค่ากลุ่ม: เปลี่ยนชื่อ (ย้ายบิล วันครบกำหนด และยอดบัตรตามไปด้วย), วันครบกำหนด, บัตรเครดิต, ยอดบัตร, ไม่นับในยอดรวม, โลโก้
  * คืน { errors } ถ้าข้อมูลไม่ถูก
  */
 export function saveGroup(state, oldName, f) {
@@ -99,6 +100,7 @@ export function saveGroup(state, oldName, f) {
   if (due === null) delete meta.due; else meta.due = due;
   meta.isCard = !!f.isCard;
   if (f.excluded) meta.excluded = true; else delete meta.excluded;
+  if (f.logo !== undefined) { if (parseLogo(f.logo)) meta.logo = f.logo; else delete meta.logo; }
   state.groups[name] = meta;
   state.finance.cards = state.finance.cards || {};
   if (meta.isCard) {

@@ -371,3 +371,33 @@ html[data-nav="tab"] .tabbar a[aria-current="page"] svg { animation: tab-pop 360
   ::view-transition-old(page), ::view-transition-new(page) { animation: none !important; }
   .tabbar a svg { animation: none !important; }
 }
+
+/* ---------- โลโก้กลุ่ม ---------- */
+.logo { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); overflow: hidden;
+  background: var(--line); color: var(--ink); font-size: 17px; font-weight: 700; line-height: 1; }
+.logo[data-len="3"] { font-size: 14px; }
+.logo[data-len="4"] { font-size: 12px; }
+.logo svg { width: 24px; height: 24px; }
+.logo.icon { background: var(--accent-soft); color: var(--accent); }
+.logo.brand { color: #fff; }
+.logo.brand, .logo.image { box-shadow: inset 0 0 0 1px var(--line); }
+.logo img { width: 100%; height: 100%; object-fit: cover; }
+.logo.inset img { padding: 4px; object-fit: contain; }
+.logo.lg { width: 56px; height: 56px; font-size: 22px; }
+.logo.lg[data-len="3"] { font-size: 19px; }
+.logo.lg[data-len="4"] { font-size: 16px; }
+.logo.lg svg { width: 32px; height: 32px; }
+.logo-btn { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-left: -2px; padding: 0; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; }
+.sum-top:has(> .logo-btn) { gap: 10px; }
+.sum-top > .logo-btn + h1 { flex: 1; min-width: 0; }
+.sum-top > .logo-btn ~ .tag { flex: none; }
+.logo-field { margin-bottom: 12px; }
+.logo-open { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; }
+.logo-open [data-logo-now] { display: grid; }
+.logo-label { color: var(--accent); font-size: 14px; font-weight: 600; }
+.logo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; margin: 12px 0 10px; }
+.logo-grid button { display: grid; place-items: center; min-height: 48px; padding: 0; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; }
+.logo-grid button[aria-pressed="true"] .logo { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field label.logo-file, .logo-file { position: relative; width: 100%; }
+.logo-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.logo-field .field-msg { color: var(--late); }

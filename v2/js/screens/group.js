@@ -5,6 +5,7 @@ import { cardAmounts } from '../logic/card.js';
 import { baht, sum } from '../logic/money.js';
 import { dueDays, effectiveDue, groupName } from '../logic/dates.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
+import { logoTile } from '../ui/logo.js';
 import { dueTag, payButton, swipeRow, eyeButton } from './common.js';
 
 function subLine(i, meta) {
@@ -40,7 +41,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
   return html`<main class="screen" data-key="group">
     <a class="back" href="#/">‹ หน้าหลัก</a>
     <section class="panel">
-      <div class="sum-top"><h1 class="panel-title">${name}</h1>${next ? dueTag(next.days, next.due) : ''}</div>
+      <div class="sum-top"><button type="button" class="logo-btn" data-action="edit-group" data-group="${name}" aria-label="เปลี่ยนโลโก้ ${name}">${logoTile(meta.logo, name)}</button><h1 class="panel-title">${name}</h1>${next ? dueTag(next.days, next.due) : ''}</div>
       ${metaLine ? html`<div class="sum-lbl">${metaLine}</div>` : ''}
       <div class="amount-row"><div class="amount-lg" data-count="${left}">${baht(left)}</div>${eyeButton()}</div>
       <div class="sum-lbl">${excluded ? 'ยังไม่จ่าย' : 'ยังต้องจ่าย'} จาก ${baht(sum(main))}</div>

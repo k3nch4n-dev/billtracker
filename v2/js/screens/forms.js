@@ -1,5 +1,8 @@
 // ฟอร์มเพิ่ม/แก้บิล และตั้งค่ากลุ่ม (เปิดเป็น sheet)
 import { html } from '../ui/dom.js';
+import { logoTile } from '../ui/logo.js';
+import { fileToLogo } from '../ui/image.js';
+import { LOGO_ICONS, LOGO_BRANDS, parseLogo } from '../logic/logo.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup } from '../logic/items.js';
@@ -244,7 +247,51 @@ function wireCalc(form) {
   if (!body.hidden) recalc();
 }
 
-/** ตั้งค่ากลุ่ม: ชื่อ วันครบกำหนด บัตรเครดิต ยอดบัตรรอบนี้ */
+/** เลือกโลโก้: ตัวอักษรจากชื่อ ไอคอน แบรนด์ หรือรูปของตัวเอง ค่าอยู่ในช่องซ่อนชื่อ logo */
+function logoSection(value, name) {
+  const options = [['', 'ตัวอักษร'],
+    ...Object.entries(LOGO_ICONS).map(([k, v]) => ['icon:' + k, v.label]),
+    ...Object.entries(LOGO_BRANDS).map(([k, v]) => ['brand:' + k, v.label])];
+  return html`<div class="logo-field" data-logo-field>
+    <input type="hidden" name="logo" value="${value}">
+    <button type="button" class="logo-open" data-logo-open aria-expanded="false" aria-controls="logo-pick"><span data-logo-now>${logoTile(value, name, 'lg')}</span><span class="logo-label">เปลี่ยนโลโก้</span></button>
+    <div id="logo-pick" hidden>
+      <div class="logo-grid" role="group" aria-label="โลโก้">
+        ${options.map(([v, label]) => html`<button type="button" data-logo="${v}" aria-pressed="${v === value}" aria-label="${label}">${logoTile(v, name)}</button>`)}
+      </div>
+      <label class="btn quiet logo-file"><input type="file" accept="image/*" class="sr-only" data-logo-file>ใช้รูปของตัวเอง</label>
+      <p class="field-msg" data-logo-msg role="alert"></p>
+    </div>
+  </div>`;
+}
+
+function wireLogo(form) {
+  const box = form.querySelector('[data-logo-field]');
+  const input = form.elements.logo;
+  const msg = box.querySelector('[data-logo-msg]');
+  const pick = box.querySelector('#logo-pick');
+  const letters = box.querySelector('[data-logo=""]');
+  const show = () => {
+    box.querySelector('[data-logo-now]').innerHTML = logoTile(input.value, form.elements.name.value, 'lg').toString();
+    for (const b of box.querySelectorAll('[data-logo]')) b.setAttribute('aria-pressed', String(b.dataset.logo === input.value));
+  };
+  box.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-logo-open]');
+    if (open) { pick.hidden = !pick.hidden; open.setAttribute('aria-expanded', String(!pick.hidden)); }
+    const b = e.target.closest('[data-logo]');
+    if (b) { input.value = b.dataset.logo; msg.textContent = ''; show(); }
+  });
+  box.querySelector('[data-logo-file]').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = ''; // เลือกรูปเดิมซ้ำได้
+    if (!file) return;
+    msg.textContent = '';
+    try { input.value = await fileToLogo(file); show(); } catch (err) { msg.textContent = err.message; }
+  });
+  form.elements.name.addEventListener('input', () => { letters.innerHTML = logoTile('', form.elements.name.value).toString(); show(); });
+}
+
+/** ตั้งค่ากลุ่ม: โลโก้ ชื่อ วันครบกำหนด บัตรเครดิต ยอดบัตรรอบนี้ */
 export function openGroupForm(ctx, name, onRenamed) {
   const { store } = ctx;
   const meta = store.state.groups[name] || {};
@@ -253,6 +300,7 @@ export function openGroupForm(ctx, name, onRenamed) {
   const { sheet, close } = openSheet(html`
     <form class="form" novalidate>
       <h2>ตั้งค่ากลุ่ม</h2>
+      ${logoSection(parseLogo(meta.logo) ? meta.logo : '', name)}
       ${field('name', 'ชื่อกลุ่ม', html`<input id="f-name" name="name" autocomplete="off" value="${name}">`, '')}
       ${field('due', 'ครบกำหนดทุกวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${meta.due || ''}">`, 'ใช้กับบิลที่ไม่ได้ตั้งวันเอง')}
       <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL}ทั้งกลุ่ม</label>
@@ -265,6 +313,7 @@ export function openGroupForm(ctx, name, onRenamed) {
       <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>
     </form>`, { label: 'ตั้งค่ากลุ่ม' });
   const form = sheet.querySelector('form');
+  wireLogo(form);
   form.elements.isCard.addEventListener('change', (e) => { for (const x of form.querySelectorAll('.card-only')) x.hidden = !e.target.checked; });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
