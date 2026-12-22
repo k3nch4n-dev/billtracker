@@ -5,6 +5,7 @@
 const CACHE = 'billtracker-v12';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'icons/brands/ktc.svg', 'icons/brands/aeon.svg', 'icons/brands/uob.svg',
   'v2/css/tokens.css', 'v2/css/base.css', 'v2/css/components.css',
   'v2/js/app.js', 'v2/js/store.js', 'v2/js/sync.js', 'v2/js/push.js',
   'v2/js/logic/money.js', 'v2/js/logic/totals.js', 'v2/js/logic/dates.js', 'v2/js/logic/priority.js', 'v2/js/logic/month.js',

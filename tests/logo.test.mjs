@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLogo, initials, MAX_LOGO_CHARS } from '../v2/js/logic/logo.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseLogo, initials, LOGO_BRANDS, MAX_LOGO_CHARS } from '../v2/js/logic/logo.js';
 import { logoTile } from '../v2/js/ui/logo.js';
 import { saveGroup } from '../v2/js/logic/items.js';
 
@@ -35,4 +36,9 @@ test('saveGroup: ตั้ง ล้าง และย้ายโลโก้�
   assert.equal(s.groups['บัตร'].logo, IMG);
   saveGroup(s, 'บัตร', { name: 'บัตร', due: '', logo: '' });
   assert.equal('logo' in s.groups['บัตร'], false);
+});
+
+test('โลโก้แบรนด์: ไฟล์มีอยู่จริงและเก็บไว้ใช้ตอนไม่มีเน็ต', () => {
+  const sw = readFileSync('sw.js', 'utf8');
+  for (const { src } of Object.values(LOGO_BRANDS)) if (src) { assert.ok(existsSync(src), src); assert.ok(sw.includes(src), src); }
 });

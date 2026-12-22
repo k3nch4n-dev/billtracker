@@ -381,12 +381,12 @@ html[data-nav="tab"] .tabbar a[aria-current="page"] svg { animation: tab-pop 360
 .logo.icon { background: var(--accent-soft); color: var(--accent); }
 .logo.brand { color: #fff; }
 .logo.brand, .logo.image { box-shadow: inset 0 0 0 1px var(--line); }
-.logo.full svg { width: 100%; height: 100%; }
 .logo img { width: 100%; height: 100%; object-fit: cover; }
+.logo.inset img { padding: 4px; object-fit: contain; }
 .logo.lg { width: 56px; height: 56px; font-size: 22px; }
 .logo.lg[data-len="3"] { font-size: 19px; }
 .logo.lg[data-len="4"] { font-size: 16px; }
-.logo.lg:not(.full) svg { width: 32px; height: 32px; }
+.logo.lg svg { width: 32px; height: 32px; }
 .logo-btn { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-left: -2px; padding: 0; border: 0; border-radius: var(--r-md); background: none; cursor: pointer; }
 .sum-top:has(> .logo-btn) { gap: 10px; }
 .sum-top > .logo-btn + h1 { flex: 1; min-width: 0; }
