@@ -73,7 +73,7 @@ export function groupNames(items) {
 }
 
 /**
- * บันทึกการตั้งค่ากลุ่ม: เปลี่ยนชื่อ (ย้ายบิล วันครบกำหนด และยอดบัตรตามไปด้วย), วันครบกำหนด, บัตรเครดิต, ยอดบัตร
+ * บันทึกการตั้งค่ากลุ่ม: เปลี่ยนชื่อ (ย้ายบิล วันครบกำหนด และยอดบัตรตามไปด้วย), วันครบกำหนด, บัตรเครดิต, ยอดบัตร, ไม่นับในยอดรวม
  * คืน { errors } ถ้าข้อมูลไม่ถูก
  */
 export function saveGroup(state, oldName, f) {
@@ -97,6 +97,7 @@ export function saveGroup(state, oldName, f) {
   const meta = { ...(state.groups[name] || {}) };
   if (due === null) delete meta.due; else meta.due = due;
   meta.isCard = !!f.isCard;
+  if (f.excluded) meta.excluded = true; else delete meta.excluded;
   state.groups[name] = meta;
   state.finance.cards = state.finance.cards || {};
   if (meta.isCard) {

@@ -1,5 +1,7 @@
 // ปิดรอบเดือน (ฟังก์ชันล้วน ไม่แตะ localStorage)
 import { amountForTerm } from './installment.js';
+import { sum } from './money.js';
+import { countedItems, isExcluded } from './totals.js';
 
 /** ดูก่อนว่าปิดรอบแล้วจะเกิดอะไรขึ้น ใช้แสดงใน sheet ยืนยัน */
 export function previewClose(items) {
@@ -15,11 +17,11 @@ export function previewClose(items) {
 /**
  * ปิดรอบ: เก็บสรุปลงประวัติ (สูงสุด 24 เดือน), บิลที่ยังไม่จ่ายติดธง carry,
  * บิลผ่อนที่จ่ายแล้วขยับงวด และตัดออกเมื่อครบทุกงวด
- * พฤติกรรมเหมือนแอปเดิมทุกอย่าง
+ * บิลในกลุ่มที่ไม่นับในยอดรวม เก็บลงประวัติพร้อมธง excluded แต่ไม่รวมใน total
  */
-export function closeMonth(items, history, label) {
-  const total = items.reduce((s, i) => s + Number(i.amount || 0), 0);
-  const entry = { label, total, items: items.map((i) => ({ name: i.name, group: i.group, amount: i.amount, paid: i.paid })) };
+export function closeMonth(items, history, label, groups = {}) {
+  const total = sum(countedItems(items, groups));
+  const entry = { label, total, items: items.map((i) => ({ name: i.name, group: i.group, amount: i.amount, paid: i.paid, ...(isExcluded(i, groups) ? { excluded: true } : {}) })) };
   let nextHistory = [...history, entry];
   if (nextHistory.length > 24) nextHistory = nextHistory.slice(-24);
   const finished = [];

@@ -6,6 +6,7 @@ import { groupName } from '../logic/dates.js';
 import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup } from '../logic/items.js';
 import { KEYS } from '../store.js';
 import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
+import { EXCLUDED_LABEL } from '../logic/totals.js';
 import { cardAmounts } from '../logic/card.js';
 
 const num = (n) => Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -57,6 +58,7 @@ export function openItemForm(ctx, opts = {}) {
   const startGroup = src ? (src.group || '') : (opts.group || store.storage.getItem(KEYS.lastGroup) || groups[0] || '');
   const meta = (g) => store.state.groups[g || 'ทั่วไป'] || {};
   const dueHint = (g) => (meta(g).due ? `ว่างไว้ = ใช้วันที่ ${meta(g).due} ของกลุ่ม ${g}` : 'ว่างไว้ถ้าไม่มีวันครบกำหนด');
+  const groupInfo = (g) => [meta(g).due ? `ครบกำหนดวันที่ ${meta(g).due} ตามกลุ่ม` : '', meta(g).excluded ? `กลุ่มนี้${EXCLUDED_LABEL}` : ''].filter(Boolean).join(' · ');
   const hasMore = src && (src.total || src.current || src.due || src.note || src.must || src.plan);
   const title = editing ? 'แก้ไขบิล' : opts.copy ? 'ทำซ้ำบิล' : 'เพิ่มบิล';
 
@@ -77,7 +79,7 @@ export function openItemForm(ctx, opts = {}) {
           <button type="button" class="chip add" data-chip-new aria-expanded="false">+ กลุ่มใหม่</button>
         </div>
         <input class="newgroup" name="newgroup" placeholder="ชื่อกลุ่มใหม่ เช่น บัตร KTC" autocomplete="off" hidden>
-        <p class="field-msg" data-group-hint>${meta(startGroup).due ? `ครบกำหนดวันที่ ${meta(startGroup).due} ตามกลุ่ม` : ''}</p>
+        <p class="field-msg" data-group-hint>${groupInfo(startGroup)}</p>
       </div>
       <details class="more" ${hasMore ? html`open` : ''}>
         <summary>รายละเอียดเพิ่มเติม<span>งวดผ่อน คำนวณยอดผ่อน วันครบกำหนด โน้ต</span></summary>
@@ -106,7 +108,7 @@ export function openItemForm(ctx, opts = {}) {
   const setGroup = (g) => {
     groupInput.value = g;
     for (const c of form.querySelectorAll('[data-chip]')) c.setAttribute('aria-checked', String(c.dataset.chip === g));
-    groupHint.textContent = meta(g).due ? `ครบกำหนดวันที่ ${meta(g).due} ตามกลุ่ม` : '';
+    groupHint.textContent = groupInfo(g);
     const dueMsg = form.querySelector('#m-due');
     if (dueMsg && !form.querySelector('[data-field="due"]').classList.contains('invalid')) dueMsg.textContent = dueHint(g);
   };
@@ -242,6 +244,7 @@ export function openGroupForm(ctx, name, onRenamed) {
       <h2>ตั้งค่ากลุ่ม</h2>
       ${field('name', 'ชื่อกลุ่ม', html`<input id="f-name" name="name" autocomplete="off" value="${name}">`, `เปลี่ยนชื่อแล้วบิลทั้ง ${count} รายการจะย้ายตามไป`)}
       ${field('due', 'ครบกำหนดทุกวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${meta.due || ''}">`, 'บิลในกลุ่มที่ไม่ได้ตั้งวันเอง จะใช้วันนี้')}
+      <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL} เช่น บิลที่คนอื่นจ่าย</label>
       <label class="check"><input type="checkbox" name="isCard" ${meta.isCard ? html`checked` : ''}> กลุ่มนี้เป็นบัตรเครดิต (เปิดตัวช่วยจ่ายบัตร)</label>
       <div class="split card-only" ${meta.isCard ? '' : html`hidden`}>
         ${field('full', 'ยอดเต็มรอบนี้', html`<input id="f-full" name="full" inputmode="decimal" placeholder="${'ประมาณ ' + num(est.estFull)}" value="${card.full || ''}">`)}

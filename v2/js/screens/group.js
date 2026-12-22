@@ -4,6 +4,7 @@ import { progress } from '../logic/installment.js';
 import { cardAmounts } from '../logic/card.js';
 import { baht, sum } from '../logic/money.js';
 import { dueDays, effectiveDue, groupName } from '../logic/dates.js';
+import { EXCLUDED_LABEL } from '../logic/totals.js';
 import { dueTag, payButton, swipeRow, eyeButton } from './common.js';
 
 function subLine(i) {
@@ -26,17 +27,17 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
     return html`<main class="screen"><a class="back" href="#/">‹ หน้าหลัก</a><div class="list"><div class="empty">ไม่พบกลุ่มนี้</div></div></main>`;
   }
   const unpaid = list.filter((i) => !i.paid);
-  const days = unpaid.map((i) => dueDays(effectiveDue(i, groups))).filter((d) => d !== null);
+  const next = unpaid.map((i) => effectiveDue(i, groups)).filter(Boolean).map((due) => ({ due, days: dueDays(due) })).sort((a, b) => a.days - b.days)[0];
   const ca = cardAmounts(store.state, name);
-  const metaLine = [meta.isCard ? 'บัตรเครดิต' : '', meta.due ? 'ครบกำหนดทุกวันที่ ' + meta.due : ''].filter(Boolean).join(' · ');
+  const metaLine = [meta.isCard ? 'บัตรเครดิต' : '', meta.due ? 'ครบกำหนดทุกวันที่ ' + meta.due : '', meta.excluded ? EXCLUDED_LABEL : ''].filter(Boolean).join(' · ');
 
   return html`<main class="screen" data-key="group">
     <a class="back" href="#/">‹ หน้าหลัก</a>
     <section class="panel">
-      <div class="sum-top"><h1 class="panel-title">${name}</h1>${days.length ? dueTag(Math.min(...days), meta.due) : ''}</div>
+      <div class="sum-top"><h1 class="panel-title">${name}</h1>${next ? dueTag(next.days, next.due) : ''}</div>
       ${metaLine ? html`<div class="sum-lbl">${metaLine}</div>` : ''}
       <div class="amount-row"><div class="amount-lg" data-count="${sum(unpaid)}">${baht(sum(unpaid))}</div>${eyeButton()}</div>
-      <div class="sum-lbl">ยังต้องจ่าย จากทั้งกลุ่ม ${baht(sum(list))}</div>
+      <div class="sum-lbl">${meta.excluded ? 'ยังไม่จ่าย' : 'ยังต้องจ่าย'} จากทั้งกลุ่ม ${baht(sum(list))}</div>
       ${meta.isCard ? html`<div class="sum-foot"><span>ยอดเต็ม${ca.fullEst ? ' (ประมาณ)' : ''} <b>${baht(ca.full, { decimals: 0 })}</b></span><span>ขั้นต่ำ${ca.minEst ? ' (ประมาณ)' : ''} <b>${baht(ca.min, { decimals: 0 })}</b></span></div>` : ''}
       <div class="headbtns">${unpaid.length > 1 ? hx(html`<button type="button" class="btn pay-all" data-action="pay" data-ids="${unpaid.map((i) => i.id).join(',')}" data-name="${name}">${meta.isCard ? 'จ่ายทั้งบัตร' : 'จ่ายทั้งกลุ่ม'} ${baht(sum(unpaid), { decimals: 0 })}</button>`, { cls: 'grow', key: 'payall' }) : ''}<button type="button" class="btn quiet" data-action="edit-group" data-group="${name}">ตั้งค่ากลุ่ม</button></div>
     </section>

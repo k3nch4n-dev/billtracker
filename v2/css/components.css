@@ -79,6 +79,7 @@ a.row:active, .row:has(> a.row-mid:active) { background: var(--paper); }
 .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: var(--r-pill); }
 .tag.late { background: var(--late-soft); color: var(--late); }
 .tag.soon { background: var(--soon-soft); color: var(--soon); }
+.tag.off { background: transparent; border: 1px solid var(--line); color: var(--soft); }
 .tag.ok { background: var(--paid-soft); color: var(--paid); }
 
 .kv { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 12px 14px; font-size: 15px; }
