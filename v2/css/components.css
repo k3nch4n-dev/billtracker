@@ -271,6 +271,9 @@ button.kv:active { background: var(--fill); }
 .field { margin-bottom: var(--space-3); }
 .field label, .field .label { display: block; margin: 0 var(--space-1) 6px; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink-soft); }
 .field input, .field textarea, .newgroup { display: block; width: 100%; min-height: 52px; padding: 12px var(--space-5); border: 0; border-radius: var(--radius-field); background: var(--fill); color: var(--ink); font-size: 16px; line-height: 24px; }
+/* ช่องวันที่บน iPhone: สูงและชิดซ้ายเท่าช่องอื่น */
+.field input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; }
+.field input[type=date]::-webkit-date-and-time-value { text-align: left; min-height: 24px; }
 .field input::placeholder, .field textarea::placeholder, .newgroup::placeholder { color: var(--ink-soft); opacity: 1; font-weight: 400; }
 .field input:focus, .field textarea:focus, .newgroup:focus { outline: 2px solid var(--primary); outline-offset: 0; background: var(--card); }
 .field.invalid input:not([type=hidden]), .field.invalid textarea { outline: 2px solid var(--late); outline-offset: 0; background: var(--card); }

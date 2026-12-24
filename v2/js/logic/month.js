@@ -1,4 +1,5 @@
 // ปิดรอบเดือน (ฟังก์ชันล้วน ไม่แตะ localStorage)
+import { nextDueMonth } from './dates.js';
 import { amountForTerm } from './installment.js';
 import { sum } from './money.js';
 import { countedItems, isExcluded } from './totals.js';
@@ -16,10 +17,10 @@ export function previewClose(items) {
 
 /**
  * ปิดรอบ: เก็บสรุปลงประวัติ (สูงสุด 24 เดือน), บิลที่ยังไม่จ่ายติดธง carry,
- * บิลผ่อนที่จ่ายแล้วขยับงวด และตัดออกเมื่อครบทุกงวด
+ * บิลผ่อนที่จ่ายแล้วขยับงวด และตัดออกเมื่อครบทุกงวด บิลที่จ่ายแล้ววันครบกำหนดเลื่อนไปเดือนถัดไป
  * บิลในกลุ่มที่ไม่นับในยอดรวม เก็บลงประวัติพร้อมธง excluded แต่ไม่รวมใน total
  */
-export function closeMonth(items, history, label, groups = {}) {
+export function closeMonth(items, history, label, groups = {}, now = new Date()) {
   const total = sum(countedItems(items, groups));
   const entry = { label, total, items: items.map((i) => ({ name: i.name, group: i.group, amount: i.amount, paid: i.paid, ...(isExcluded(i, groups) ? { excluded: true } : {}) })) };
   let nextHistory = [...history, entry];
@@ -36,6 +37,8 @@ export function closeMonth(items, history, label, groups = {}) {
       const next = amountForTerm(i.plan, i.current, i.total);
       if (next != null) i.amount = next;
     }
+    const dueMonth = nextDueMonth(src, groups, now);
+    if (dueMonth) i.dueMonth = dueMonth; else delete i.dueMonth;
     i.paid = false; i.carry = false;
     delete i.paidAt;
     nextItems.push(i);

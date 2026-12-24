@@ -1,7 +1,7 @@
 import { html, raw } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { baht, bahtShort, sum } from '../logic/money.js';
-import { monthLabel, effectiveDue } from '../logic/dates.js';
+import { monthLabel, effectiveDue, isCarried } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
@@ -38,7 +38,7 @@ function soonRow(s, groups, justPaid) {
   const href = isGroup ? groupHref(s.group) : '';
   const sub = s.paid ? html`<span>จ่ายแล้ววันนี้</span>`
     : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}<span>${s.items.length} รายการ</span>`
-    : s.item.carry ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(s.item, groups));
+    : isCarried(s.item, groups) ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(s.item, groups));
   const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : s.item.amount;
   const uncounted = isExcluded(all[0], groups) ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : '';
   const fresh = paidIds.some((id) => justPaid.has(id));
@@ -47,7 +47,7 @@ function soonRow(s, groups, justPaid) {
         : html`<button type="button" class="row-mid" data-action="edit" data-id="${s.item.id}" aria-label="แก้ไข ${name}"><span class="row-name">${name}</span><span class="row-sub">${sub}${uncounted}</span></button>`}
       <div class="row-amt">${bahtShort(amount)}</div>
       ${payButton(ids, paidIds, name, justPaid)}</div>`;
-  return swipeRow((isGroup ? (s.excluded ? 'gx:' : 'g:') : 'i:') + (isGroup ? s.group : s.item.id), ids, name, row);
+  return swipeRow((isGroup ? (s.excluded ? 'gx:' : 'g:') : 'i:') + (isGroup ? s.group + ':' + s.days : s.item.id), ids, name, row);
 }
 
 export function render({ store, sync, justPaid = new Set() }) {

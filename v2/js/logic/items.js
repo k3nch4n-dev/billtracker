@@ -4,6 +4,18 @@ import { parseLogo } from './logo.js';
 
 const intOrNull = (v) => (v === '' || v == null || isNaN(parseInt(v, 10)) ? null : parseInt(v, 10));
 
+/** แยกวันที่จากช่องเลือกวัน 'YYYY-MM-DD' เป็นวันของทุกเดือน กับเดือนของรอบนี้ */
+export function splitDue(date) {
+  const m = /^(\d{4}-\d{2})-(\d{2})$/.exec(date || '');
+  return m ? { due: Number(m[2]), dueMonth: m[1] } : { due: null, dueMonth: undefined };
+}
+
+/** บิลที่ใช้วันของกลุ่ม: เดือนของรอบนี้ตามบิลอื่นในกลุ่มที่ยังไม่จ่าย */
+export function groupDueMonth(items, group, exceptId) {
+  const it = items.find((i) => groupName(i) === (group || 'ทั่วไป') && !i.due && !i.paid && i.dueMonth && i.id !== exceptId);
+  return it && it.dueMonth;
+}
+
 /** แปลงค่าจากฟอร์มเป็นบิล คืน { data } หรือ { errors: { field: ข้อความ } } */
 export function parseItemForm(f) {
   const errors = {};
@@ -95,6 +107,13 @@ export function saveGroup(state, oldName, f) {
     if (state.groups[oldName]) { state.groups[name] = state.groups[oldName]; delete state.groups[oldName]; }
     const cards = state.finance.cards || {};
     if (cards[oldName]) { cards[name] = cards[oldName]; delete cards[oldName]; }
+  }
+  // เลือกวันใหม่จากปฏิทิน: บอกบิลที่ใช้วันของกลุ่มด้วยว่าเป็นของเดือนไหน
+  if ('dueMonth' in f) {
+    for (const i of state.items) {
+      if (groupName(i) !== name || i.due || i.paid) continue;
+      if (f.dueMonth) i.dueMonth = f.dueMonth; else delete i.dueMonth;
+    }
   }
   const meta = { ...(state.groups[name] || {}) };
   if (due === null) delete meta.due; else meta.due = due;

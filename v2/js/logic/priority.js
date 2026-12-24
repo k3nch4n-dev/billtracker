@@ -1,5 +1,5 @@
 // รายการ "ใกล้ครบกำหนด" สำหรับหน้าหลัก
-import { dueDays, effectiveDue, groupName } from './dates.js';
+import { effectiveDue, groupName, isCarried, itemDueDays } from './dates.js';
 import { sum } from './money.js';
 import { countedItems, isExcluded } from './totals.js';
 
@@ -18,13 +18,13 @@ export function dueSoon(items, groups = {}, now = new Date(), within = 7, paidSi
     if (item.paid && !(item.paidAt >= paidSince)) continue;
     const own = !!item.due;
     const due = effectiveDue(item, groups);
-    let days = dueDays(due, now);
-    if (item.carry && (days === null || days > 0)) days = days === null ? -1 : Math.min(days, -1);
+    let days = itemDueDays(item, groups, now);
+    if (isCarried(item, groups, now) && (days === null || days > 0)) days = -1;
     if (days === null || days > within) continue;
     if (!own && due) {
       const g = groupName(item);
       const excluded = isExcluded(item, groups);
-      const key = (excluded ? 'x:' : 'n:') + g;
+      const key = (excluded ? 'x:' : 'n:') + days + ':' + g; // คนละเดือนคนละแถว
       (byGroup[key] = byGroup[key] || { kind: 'group', group: g, excluded, items: [], days }).items.push(item);
       byGroup[key].days = Math.min(byGroup[key].days, days);
     } else {
@@ -50,7 +50,7 @@ export function groupSummaries(items, groups = {}, now = new Date()) {
     // กลุ่มที่นับบางบิล: remaining คือเฉพาะที่นับ ส่วนที่ไม่นับอยู่ใน uncounted
     const excluded = list.every((i) => isExcluded(i, groups));
     const main = excluded ? unpaid : countedItems(unpaid, groups);
-    const ds = unpaid.map((i) => (i.carry ? -1 : dueDays(effectiveDue(i, groups), now))).filter((d) => d !== null);
+    const ds = unpaid.map((i) => (isCarried(i, groups, now) ? -1 : itemDueDays(i, groups, now))).filter((d) => d !== null);
     return {
       name,
       items: list,

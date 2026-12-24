@@ -27,6 +27,59 @@ export function dueDays(dueDay, now = new Date()) {
   return d;
 }
 
+const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const pad = (n) => String(n).padStart(2, '0');
+
+/** วันที่ dueDay ของเดือน 'YYYY-MM' (เดือนที่วันไม่ถึงใช้วันสุดท้าย) คืน null ถ้าเดือนไม่ถูกรูปแบบ */
+function dateIn(dueDay, month) {
+  const m = /^(\d{4})-(\d{2})$/.exec(month || '');
+  if (!m) return null;
+  return new Date(+m[1], m[2] - 1, Math.min(dueDay, new Date(+m[1], +m[2], 0).getDate()));
+}
+
+const monthKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1);
+export const dateKey = (d) => monthKey(d) + '-' + pad(d.getDate());
+
+/**
+ * จำนวนวันถึงวันครบกำหนดของบิลในรอบนี้
+ * dueMonth ('YYYY-MM') บอกว่าเป็นวันของเดือนไหน จึงไม่ต้องเดา ถ้าไม่มีใช้การเดาของ dueDays
+ * บิลที่จ่ายแล้วเดาจากวันที่จ่าย จะได้ไม่กระโดดไปเดือนหน้าเมื่อเลยกำหนดมาเกิน 7 วัน
+ */
+export function itemDueDays(item, groups = {}, now = new Date()) {
+  const due = effectiveDue(item, groups);
+  if (!due) return null;
+  const exact = dateIn(due, item.dueMonth);
+  if (exact) return Math.round((exact - dayStart(now)) / 864e5);
+  if (!item.paid || !item.paidAt) return dueDays(due, now);
+  const at = new Date(item.paidAt);
+  return dueDays(due, at) + Math.round((dayStart(at) - dayStart(now)) / 864e5);
+}
+
+/** ค้างจากเดือนก่อนจริงไหม: ปิดรอบไปแล้วแต่ยังไม่ถึงวันครบกำหนดที่ระบุเดือนไว้ ไม่ถือว่าค้าง */
+export function isCarried(item, groups = {}, now = new Date()) {
+  if (!item.carry || item.paid) return false;
+  return !(dateIn(1, item.dueMonth) && itemDueDays(item, groups, now) >= 0);
+}
+
+/** วันครบกำหนดของรอบนี้ เป็น Date หรือ null */
+export function itemDueDate(item, groups = {}, now = new Date()) {
+  const d = itemDueDays(item, groups, now);
+  return d === null ? null : new Date(now.getFullYear(), now.getMonth(), now.getDate() + d);
+}
+
+/** เดือนครบกำหนดของรอบถัดไป หลังปิดรอบบิลที่จ่ายแล้ว */
+export function nextDueMonth(item, groups = {}, now = new Date()) {
+  const due = effectiveDue(item, groups);
+  if (!due) return undefined;
+  const cur = itemDueDate(item, groups, now);
+  let [y, m] = [cur.getFullYear(), cur.getMonth() + 1];
+  // ไม่รู้เดือนแน่ชัดและดูเหมือนจ่ายก่อนเกิน 20 วัน: น่าจะเป็นการจ่ายช้าของเดือนก่อนหน้า
+  if (!dateIn(1, item.dueMonth) && cur - dayStart(item.paidAt ? new Date(item.paidAt) : now) > 20 * 864e5) m--;
+  // ค้างมาหลายเดือนแล้วเพิ่งจ่าย: ข้ามไปรอบที่ยังไม่ผ่านไปเกิน 7 วัน
+  while (dayStart(now) - dateIn(due, monthKey(new Date(y, m, 1))) > 7 * 864e5) m++;
+  return monthKey(new Date(y, m, 1));
+}
+
 /** ข้อความสั้นๆ บอกสถานะวันครบกำหนด */
 export function dueText(days, dueDay) {
   if (days === null || days === undefined) return null;

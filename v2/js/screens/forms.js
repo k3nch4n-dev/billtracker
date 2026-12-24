@@ -8,12 +8,12 @@ import { fileToLogo } from '../ui/image.js';
 import { LOGO_ICONS, LOGO_BRANDS, parseLogo } from '../logic/logo.js';
 import { openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
-import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup } from '../logic/items.js';
+import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup, splitDue, groupDueMonth } from '../logic/items.js';
 import { KEYS } from '../store.js';
 import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
 import { EXCLUDED_LABEL } from '../logic/totals.js';
 import { cardAmounts } from '../logic/card.js';
-import { groupName } from '../logic/dates.js';
+import { groupName, itemDueDate, dateKey } from '../logic/dates.js';
 import { bahtShort, sum } from '../logic/money.js';
 import { pressKey, group as groupDigits } from '../logic/amount-input.js';
 
@@ -70,6 +70,8 @@ export function openItemForm(ctx, opts = {}) {
   const meta = (g) => store.state.groups[g || 'ทั่วไป'] || {};
   const dueHint = (g) => (meta(g).due ? `ว่างไว้ = วันที่ ${meta(g).due} ตามกลุ่ม` : '');
   const groupInfo = (g) => [meta(g).due ? `ครบกำหนดวันที่ ${meta(g).due} ตามกลุ่ม` : '', meta(g).excluded ? `กลุ่มนี้${EXCLUDED_LABEL}` : ''].filter(Boolean).join(' · ');
+  const startDue = src && src.due ? dateKey(itemDueDate({ ...src, paid: src.paid && !opts.copy }, store.state.groups)) : '';
+  const dueMsg = (date, g) => (date ? `วันที่ ${splitDue(date).due} ของทุกเดือน` : dueHint(g));
   const hasMore = src && (src.total || src.current || src.due || src.note || src.must || src.plan);
   const title = editing ? 'แก้ไขบิล' : opts.copy ? 'ทำซ้ำบิล' : 'เพิ่มบิล';
 
@@ -101,7 +103,7 @@ export function openItemForm(ctx, opts = {}) {
             ${field('total', 'งวดทั้งหมด', html`<input id="f-total" name="total" inputmode="numeric" value="${src && src.total != null ? src.total : ''}">`)}
           </div>
           ${calcSection(src && src.plan)}
-          ${field('due', 'ครบกำหนดวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${src && src.due ? src.due : ''}">`, dueHint(startGroup))}
+          ${field('due', 'ครบกำหนด', html`<input id="f-due" name="dueDate" type="date" value="${startDue}">`, dueMsg(startDue, startGroup))}
           ${field('note', 'โน้ต', html`<textarea id="f-note" name="note" rows="3" autocomplete="off" placeholder="เช่น ยอดเต็ม เลขบัญชี หรือวิธีจ่าย">${src ? src.note || '' : ''}</textarea>`)}
           <label class="check"><input type="checkbox" name="must" ${src && src.must ? html`checked` : ''}> บิลจำเป็น</label>
         </div>
@@ -131,13 +133,14 @@ export function openItemForm(ctx, opts = {}) {
   exBox.addEventListener('change', () => { ownExcluded = exBox.checked; });
   syncExcluded();
   const groupHint = form.querySelector('[data-group-hint]');
+  const showDue = () => { form.querySelector('#m-due').textContent = dueMsg(form.elements.dueDate.value, groupInput.value); };
+  form.elements.dueDate.addEventListener('input', showDue);
   const setGroup = (g) => {
     groupInput.value = g;
     for (const c of form.querySelectorAll('[data-chip]')) c.setAttribute('aria-checked', String(c.dataset.chip === g));
     groupHint.textContent = groupInfo(g);
     syncExcluded();
-    const dueMsg = form.querySelector('#m-due');
-    if (dueMsg && !form.querySelector('[data-field="due"]').classList.contains('invalid')) dueMsg.textContent = dueHint(g);
+    showDue();
   };
 
   form.addEventListener('click', (e) => {
@@ -169,8 +172,12 @@ export function openItemForm(ctx, opts = {}) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const values = { ...readForm(form), excluded: ownExcluded };
-    const { data, errors } = parseItemForm(values);
-    if (errors) { showErrors(form, errors, { due: dueHint(values.group) }); return; }
+    // ไม่ได้เลือกวันใหม่ เก็บค่าเดิมไว้ (เช่น วันที่ 31 ในเดือนที่มี 30 วัน)
+    const picked = values.dueDate === startDue ? { due: src && src.due, dueMonth: src && src.dueMonth } : splitDue(values.dueDate);
+    const { data, errors } = parseItemForm({ ...values, due: picked.due });
+    if (errors) { showErrors(form, errors, { due: dueMsg(values.dueDate, values.group) }); return; }
+    const sameGroup = src && groupName(src) === (data.group || 'ทั่วไป');
+    data.dueMonth = (data.due ? picked.dueMonth : groupDueMonth(store.state.items, data.group, editing && src.id) || (sameGroup && !src.due ? src.dueMonth : undefined)) || undefined;
     if (data.group) store.storage.setItem(KEYS.lastGroup, data.group);
     let saved;
     store.update((st) => { saved = editing ? updateItem(st, opts.item.id, data) : addItem(st, data); });
@@ -358,12 +365,14 @@ export function openGroupForm(ctx, name, onRenamed) {
   const meta = store.state.groups[name] || {};
   const card = (store.state.finance.cards || {})[name] || {};
   const est = cardAmounts(store.state, name);
+  const member = store.state.items.find((i) => groupName(i) === name && !i.due && !i.paid) || { group: name };
+  const startDue = meta.due ? dateKey(itemDueDate({ ...member, due: undefined }, store.state.groups)) : '';
   const { sheet, close } = openSheet(html`
     <form class="form" novalidate>
       <h2>ตั้งค่ากลุ่ม</h2>
       ${logoSection(parseLogo(meta.logo) ? meta.logo : '', name)}
       ${field('name', 'ชื่อกลุ่ม', html`<input id="f-name" name="name" autocomplete="off" value="${name}">`, '')}
-      ${field('due', 'ครบกำหนดทุกวันที่', html`<input id="f-due" name="due" inputmode="numeric" placeholder="1–31" value="${meta.due || ''}">`, 'ใช้กับบิลที่ไม่ได้ตั้งวันเอง')}
+      ${field('due', 'ครบกำหนด', html`<input id="f-due" name="dueDate" type="date" value="${startDue}">`, 'ใช้กับบิลที่ไม่ได้ตั้งวันเอง')}
       <label class="check"><input type="checkbox" name="excluded" ${meta.excluded ? html`checked` : ''}> ${EXCLUDED_LABEL}ทั้งกลุ่ม</label>
       <label class="check"><input type="checkbox" name="isCard" ${meta.isCard ? html`checked` : ''}> เป็นบัตรเครดิต</label>
       <div class="split card-only" ${meta.isCard ? '' : html`hidden`}>
@@ -380,6 +389,7 @@ export function openGroupForm(ctx, name, onRenamed) {
     e.preventDefault();
     let result;
     const values = readForm(form);
+    Object.assign(values, values.dueDate === startDue ? { due: meta.due } : splitDue(values.dueDate));
     // ตรวจก่อนบันทึก โดยลองกับสำเนา
     const probe = saveGroup(JSON.parse(JSON.stringify(store.state)), name, values);
     if (probe.errors) { showErrors(form, probe.errors); return; }
