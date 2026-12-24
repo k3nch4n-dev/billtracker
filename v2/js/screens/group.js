@@ -4,7 +4,7 @@ import { progress } from '../logic/installment.js';
 import { cardAmounts } from '../logic/card.js';
 import { ICONS } from '../ui/icons.js';
 import { bahtShort, sum } from '../logic/money.js';
-import { dueDays, effectiveDue, groupName } from '../logic/dates.js';
+import { effectiveDue, groupName, isCarried, itemDueDays } from '../logic/dates.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
 import { logoTile } from '../ui/logo.js';
 import { dueTag, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
@@ -13,10 +13,10 @@ function subLine(i, meta) {
   const parts = [];
   if (i.excluded && !meta.excluded) parts.push(html`<span class="status off">${EXCLUDED_LABEL}</span>`);
   if (i.paid) parts.push('จ่ายแล้ว');
-  else if (i.carry) parts.push(html`<span class="status late">ค้างจากเดือนก่อน</span>`);
+  else if (isCarried(i)) parts.push(html`<span class="status late">ค้างจากเดือนก่อน</span>`);
   const pr = progress(i);
   if (pr) parts.push(pr.isLast ? `งวดสุดท้าย ${pr.current}/${pr.total}` : `งวด ${pr.current}/${pr.total} · จบ\u00a0${pr.endLabel}`);
-  if (!i.paid && i.due) parts.push(dueTag(dueDays(i.due), i.due));
+  if (!i.paid && i.due) parts.push(dueTag(itemDueDays(i), i.due));
   if (i.note) parts.push(i.note);
   if (!parts.length) return '';
   return html`<span class="row-sub">${parts.map((p) => (typeof p === 'string' ? html`<span>${p}</span>` : p))}</span>`;
@@ -32,7 +32,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
     return html`<main class="screen" data-key="group-none"><div class="top">${BACK}</div><section class="card"><div class="empty">ไม่พบกลุ่มนี้</div></section></main>`;
   }
   const unpaid = list.filter((i) => !i.paid);
-  const next = unpaid.map((i) => effectiveDue(i, groups)).filter(Boolean).map((due) => ({ due, days: dueDays(due) })).sort((a, b) => a.days - b.days)[0];
+  const next = unpaid.map((i) => ({ due: effectiveDue(i, groups), days: itemDueDays(i, groups) })).filter((x) => x.due).sort((a, b) => a.days - b.days)[0];
   // ยอดใหญ่คือส่วนที่นับ ถ้าไม่นับทั้งกลุ่มให้แสดงยอดจริงของกลุ่ม
   const excluded = list.every((i) => isExcluded(i, groups));
   const main = excluded ? list : countedItems(list, groups);

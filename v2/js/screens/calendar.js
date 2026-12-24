@@ -5,7 +5,7 @@ import { logoTile } from '../ui/logo.js';
 import { reducedMotion } from '../ui/morph.js';
 import { paper, spring } from '../ui/paper.js';
 import { bahtShort, sum } from '../logic/money.js';
-import { TH_MONTHS, TH_MONTHS_SHORT, dueText } from '../logic/dates.js';
+import { TH_MONTHS, TH_MONTHS_SHORT, dueText, isCarried } from '../logic/dates.js';
 import { calendar, monthGrid } from '../logic/calendar.js';
 import { isExcluded } from '../logic/totals.js';
 import { bigAmount, groupHref, payButton, swipeRow } from './common.js';
@@ -117,7 +117,7 @@ function billRow(r, date, groups, justPaid, withDate = false) {
   const unpaid = r.items.filter((i) => !i.paid);
   const ids = unpaid.map((i) => i.id), paidIds = r.items.filter((i) => i.paid).map((i) => i.id);
   const name = one ? one.name : r.group;
-  const inner = html`<span class="row-name">${name}</span><span class="row-sub"><span>${[withDate ? dm(date) : '', one ? (withDate ? '' : r.group) : `${r.items.length} บิล`, unpaid.some((i) => i.carry) ? 'ค้าง' : '', r.excluded ? 'ไม่นับ' : ''].filter(Boolean).join(' · ')}</span></span>`;
+  const inner = html`<span class="row-name">${name}</span><span class="row-sub"><span>${[withDate ? dm(date) : '', one ? (withDate ? '' : r.group) : `${r.items.length} บิล`, unpaid.some((i) => isCarried(i, groups)) ? 'ค้าง' : '', r.excluded ? 'ไม่นับ' : ''].filter(Boolean).join(' · ')}</span></span>`;
   const mid = one ? html`<button type="button" class="row-mid" data-action="edit" data-id="${one.id}" aria-label="แก้ไข ${name}">${inner}</button>`
     : html`<a class="row-mid" href="${groupHref(r.group)}">${inner}</a>`;
   const row = html`<div data-key="row" class="row ${ids.length ? '' : 'is-paid'} ${paidIds.some((id) => justPaid.has(id)) ? 'just-paid' : ''}">

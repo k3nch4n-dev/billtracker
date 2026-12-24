@@ -1,5 +1,5 @@
-// บิลลงปฏิทิน: แต่ละบิลอยู่ที่วันครบกำหนดของรอบนี้วันเดียว (ยังไม่จ่ายและเลยมาเกิน 7 วันนับเป็นเดือนหน้า ตาม dueDays)
-import { dueDays, effectiveDue, groupName } from './dates.js';
+// บิลลงปฏิทิน: แต่ละบิลอยู่ที่วันครบกำหนดของรอบนี้วันเดียว (ดู itemDueDays)
+import { groupName, isCarried, itemDueDays } from './dates.js';
 import { sum } from './money.js';
 import { isExcluded } from './totals.js';
 
@@ -14,17 +14,6 @@ function byGroup(items, groups) {
   return Object.values(map).sort((a, b) => a.excluded - b.excluded || sum(b.items) - sum(a.items));
 }
 
-const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-
-/** จำนวนวันถึงวันครบกำหนด บิลที่จ่ายแล้วคิดจากวันที่จ่าย จะได้ไม่กระโดดไปเดือนหน้าเมื่อเลยกำหนดมาเกิน 7 วัน */
-function dueOffset(item, groups, now) {
-  const due = effectiveDue(item, groups);
-  if (!item.paid || !item.paidAt) return dueDays(due, now);
-  const at = new Date(item.paidAt);
-  const d = dueDays(due, at);
-  return d === null ? null : d + Math.round((dayStart(at) - dayStart(now)) / 864e5);
-}
-
 const monthIndex = (d) => d.getFullYear() * 12 + d.getMonth();
 
 /** คืน { days:[{ offset, date, month, items, rows, paid }] เรียงตามวัน, undated, first, last, start } เดือนเป็นเลข ปี*12+เดือน */
@@ -32,13 +21,13 @@ export function calendar(items, groups = {}, now = new Date()) {
   const at = {}, none = [];
   for (const item of items) {
     if (!item.amount) continue;
-    let d = dueOffset(item, groups, now);
-    if (item.carry && !item.paid && (d === null || d > 0)) d = 0; // ค้างจากเดือนก่อน: ต้องจ่ายวันนี้
+    let d = itemDueDays(item, groups, now);
+    if (isCarried(item, groups, now) && (d === null || d > 0)) d = 0; // ค้างจากเดือนก่อน: ต้องจ่ายวันนี้
     if (d === null) none.push(item); else (at[d] = at[d] || []).push(item);
   }
   const days = Object.keys(at).map(Number).sort((a, b) => a - b).map((offset) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    return { offset, date, month: monthIndex(date), items: at[offset], rows: byGroup(at[offset], groups), paid: at[offset].every((i) => i.paid), carry: at[offset].some((i) => i.carry && !i.paid) };
+    return { offset, date, month: monthIndex(date), items: at[offset], rows: byGroup(at[offset], groups), paid: at[offset].every((i) => i.paid), carry: at[offset].some((i) => isCarried(i, groups, now)) };
   });
   const today = monthIndex(now);
   const months = [today, ...days.map((d) => d.month)];
