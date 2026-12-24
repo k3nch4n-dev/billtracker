@@ -5,9 +5,16 @@ import { monthLabel, effectiveDue } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
+import { hx } from '../ui/haptics.js';
 import { logoTile } from '../ui/logo.js';
 import { dueTag, groupHref, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
 import { syncBanner, syncLine } from './settings.js';
+import { calendarView } from './calendar.js';
+
+// มุมมองของหน้าหลัก: รายการ หรือ ปฏิทิน (app.js จำค่าล่าสุดไว้ในเครื่อง)
+let view = 'list';
+export const setView = (v) => { view = v === 'cal' ? 'cal' : 'list'; };
+
 
 /** เกจครึ่งวง: จ่ายไปแล้วเท่าไรของทั้งเดือน เขียวเมื่อจ่ายครบ */
 function gauge(ratio, full, inner) {
@@ -58,12 +65,12 @@ export function render({ store, sync, justPaid = new Set() }) {
   const full = mine.length > 0 && !remaining;
 
   const top = html`
-    <div class="top" data-key="top">${items.length ? eyeButton() : html`<span></span>`}<span>${monthLabel(now)}</span>
+    <div class="top" data-key="top">${items.length ? eyeButton() : html`<span></span>`}${items.length ? html`<div class="seg view-seg" data-view="${view}" role="group" aria-label="มุมมอง">${[['list', 'รายการ'], ['cal', 'ปฏิทิน']].map(([id, label]) => hx(html`<button type="button" data-action="home-view" data-view="${id}" aria-pressed="${view === id}">${label}</button>`, { key: 'v' + id, cls: 'grow' }))}</div>` : html`<span>${monthLabel(now)}</span>`}
       ${items.length ? html`<button type="button" class="btn-mini ${full ? 'all-paid' : ''}" data-action="close-month" aria-label="ปิดรอบเดือน">ปิดรอบ</button>` : html`<span></span>`}</div>`;
 
   const summary = items.length ? html`
     <section class="hero" data-key="summary" aria-label="สรุปเดือนนี้">
-      ${gauge(ratio, full, html`<div class="soft">${remaining > 0 ? 'ยังต้องจ่าย' : mine.length ? 'จ่ายครบแล้ว' : 'ไม่มีบิลที่นับในยอดรวม'}</div>${bigAmount(remaining)}`)}
+      ${gauge(ratio, full, html`<div class="soft">${remaining > 0 ? `ยังต้องจ่ายเดือน${monthLabel(now).split(' ')[0]}` : mine.length ? 'จ่ายครบแล้ว' : 'ไม่มีบิลที่นับในยอดรวม'}</div>${bigAmount(remaining)}`)}
       <span class="bubble ${full ? 'is-full' : ''}">${full ? `ครบ ${mine.length} บิล` : `จ่ายแล้ว ${paidCount} จาก ${mine.length} บิล`}</span>
       <div class="hero-foot soft"><span>ทั้งเดือน ${bahtShort(total)}</span>${syncLine(store, sync)}</div>
     </section>`
@@ -71,13 +78,10 @@ export function render({ store, sync, justPaid = new Set() }) {
       <div class="hero-foot soft">${syncLine(store, sync)}</div>
       <button type="button" class="bubble" data-action="add">เพิ่มบิลแรก</button></section>`;
 
-  const soonList = items.length ? html`<section class="card" data-key="soon">
-      <h2 class="card-head">ใกล้ครบกำหนด</h2>
-      ${soon.length ? soon.map((s) => soonRow(s, groups, justPaid)) : html`<div class="empty" data-key="none">ไม่มีบิลใกล้ครบกำหนด</div>`}
-    </section>` : '';
+  const soonList = soon.length ? html`<h2 class="card-head" data-key="soon-h">ใกล้ครบกำหนด</h2>${soon.map((s) => soonRow(s, groups, justPaid))}` : '';
 
   const groupList = summaries.length ? html`<section class="card" data-key="groups">
-      <h2 class="card-head">ทุกกลุ่ม</h2>
+      ${soonList}<h2 class="card-head" data-key="groups-h">ทุกกลุ่ม</h2>
       ${summaries.map((g) => html`<a class="row ${g.allPaid ? 'is-paid' : ''}" data-key="${'grp:' + g.name}" data-flip href="${groupHref(g.name)}">
         ${logoTile(g.meta.logo, g.name)}
         <span class="row-mid"><span class="row-name">${g.name}</span>
@@ -85,9 +89,12 @@ export function render({ store, sync, justPaid = new Set() }) {
         <span class="row-amt">${g.allPaid ? '' : bahtShort(g.remaining)}</span>${raw(ICONS.next)}</a>`)}
     </section>` : '';
 
+  const cal = view === 'cal' && items.length ? calendarView(store.state, now, justPaid) : null;
   return html`<main class="screen" data-key="home">
     <h1 class="sr-only">BillTracker</h1>
     ${syncBanner(store, sync)}
-    <div class="cols"><div>${top}${summary}${soonList}</div><div>${groupList}</div></div>
+    ${top}
+    ${cal ? html`<div class="cal-view view-in" data-key="v-cal">${cal.hero}${cal.page}${cal.list}</div>`
+      : html`<div class="cols view-in" data-key="v-list"><div>${summary}</div><div>${groupList}</div></div>`}
   </main>`;
 }

@@ -2,7 +2,7 @@ import { html, raw } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
