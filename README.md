@@ -12,6 +12,7 @@ https://k3nch4n-dev.github.io/billtracker/
 - data.json: `{items, history, updatedAt}` เหมือนเดิม + `groups` (วันครบกำหนด/บัตรเครดิต/ไม่นับในยอดรวม `excluded` ของกลุ่ม; ตั้งรายบิลได้ที่ `items[].excluded`) และ `finance`
 
 - หน้าตาตาม design system "BillTracker" ค่าสี ฟอนต์ ระยะ อยู่ที่ `v2/css/tokens.css`
+- หน้าหลักสลับ รายการ/ปฏิทิน: วันของบิลดู `v2/js/logic/calendar.js` หน้าตาดู `v2/js/screens/calendar.js` กระดาษพลิกดู `v2/js/ui/paper.js`
 - การสั่นบน iPhone ใช้สวิตช์โปร่งใส: ปุ่มกดดู `v2/js/ui/haptics.js` เลื่อนเพื่อจ่ายดู `v2/js/ui/slide.js`
 
 ทดสอบ: `node --test tests/*.test.mjs`

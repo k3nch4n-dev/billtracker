@@ -20,6 +20,7 @@ import { openItemForm, openGroupForm, openPayAll } from './screens/forms.js';
 import { openSyncForm, openShareSync, takeSetupFromUrl, applySetupFromLink, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
 import { money } from './screens/common.js';
 import * as home from './screens/home.js';
+import { pickDay, turnMonth, enableTurn, onWideChange } from './screens/calendar.js';
 import * as group from './screens/group.js';
 import * as history from './screens/history.js';
 import * as finance from './screens/finance.js';
@@ -29,6 +30,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 
 const store = createStore(localStorage);
 setMasked(localStorage.getItem(KEYS.hideAmounts) === '1');
+home.setView(localStorage.getItem(KEYS.homeView));
 applyTheme(localStorage.getItem(KEYS.theme) || 'auto');
 
 const sync = createSync(store, {
@@ -140,6 +142,9 @@ enableSwipe(document.getElementById('app'), {
   },
 });
 
+enableTurn(document.getElementById('app'), render);
+onWideChange(render);
+
 document.addEventListener('click', async (e) => {
   if (forwardHaptic(e)) return;
   const el = e.target.closest('[data-action]');
@@ -149,6 +154,9 @@ document.addEventListener('click', async (e) => {
   if (a === 'unpay') pay(el.dataset.ids.split(','), false, el.dataset.name);
   if (a === 'pay-all') openPayAll(formCtx, el.dataset.group, (ids, name) => pay(ids, true, name));
   if (a === 'close-month') askCloseMonth();
+  if (a === 'home-view') { home.setView(el.dataset.view); localStorage.setItem(KEYS.homeView, el.dataset.view); render(); }
+  if (a === 'cal-month') turnMonth(Number(el.dataset.step), render);
+  if (a === 'cal-day') { pickDay(el.dataset.day); render(); }
   if (a === 'add') openItemForm(formCtx, { group: el.dataset.group });
   if (a === 'edit') { const item = store.state.items.find((i) => i.id === el.dataset.id); if (item) openItemForm(formCtx, { item }); }
   if (a === 'edit-group') openGroupForm(formCtx, el.dataset.group, (newName) => { if (location.hash.startsWith('#/group/')) location.hash = '#/group/' + encodeURIComponent(newName); });
