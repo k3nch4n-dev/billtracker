@@ -6,6 +6,23 @@ export function monthLabel(d = new Date()) {
   return TH_MONTHS[d.getMonth()] + ' ' + (d.getFullYear() + 543);
 }
 
+/** วันที่ 1 ของเดือนที่ปิดรอบล่าสุด จากป้ายในประวัติ เช่น 'ธันวาคม 2569' คืน null ถ้าอ่านไม่ได้ */
+function closedMonth(history) {
+  const m = /^(\S+) (\d{4})$/.exec((history.at(-1) || {}).label || '');
+  const i = m ? TH_MONTHS.indexOf(m[1]) : -1;
+  return i < 0 ? null : new Date(m[2] - 543, i, 1);
+}
+
+/**
+ * เดือนของรอบที่เปิดอยู่ (วันที่ 1) = เดือนถัดจากรอบที่ปิดล่าสุด จึงปิดก่อนหรือหลังสิ้นเดือนก็ได้
+ * ไม่เคยปิดรอบ หรือไม่ได้ปิดมาเกินหนึ่งเดือน ใช้เดือนนี้
+ */
+export function roundMonth(history = [], now = new Date()) {
+  const last = closedMonth(history);
+  const next = last && new Date(last.getFullYear(), last.getMonth() + 1, 1);
+  return next && next >= new Date(now.getFullYear(), now.getMonth() - 1, 1) ? next : new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
 export const groupName = (item) => item.group || 'ทั่วไป';
 
 /** วันครบกำหนดของบิล: ของบิลเองก่อน ไม่มีก็ใช้ของกลุ่ม */
@@ -59,6 +76,20 @@ export function itemDueDays(item, groups = {}, now = new Date()) {
 export function isCarried(item, groups = {}, now = new Date()) {
   if (!item.carry || item.paid) return false;
   return !(dateIn(1, item.dueMonth) && itemDueDays(item, groups, now) >= 0);
+}
+
+/**
+ * บิลเก่าที่ยังไม่มี dueMonth และปิดรอบไปแล้ว: ถ้าเดาได้วันก่อนเริ่มรอบนี้ แปลว่าเป็นของรอบที่จ่ายไปแล้ว ให้ใช้เดือนของรอบนี้
+ * แก้ในบิลเลย หน้าจอทุกหน้าจะได้เห็นวันเดียวกัน
+ */
+export function fillDueMonth({ items, groups, history }, now = new Date()) {
+  if (!closedMonth(history)) return;
+  const round = roundMonth(history, now);
+  for (const i of items) {
+    if (i.paid || i.carry || i.dueMonth) continue;
+    const d = itemDueDate(i, groups, now);
+    if (d && d < round) i.dueMonth = monthKey(round);
+  }
 }
 
 /** วันครบกำหนดของรอบนี้ เป็น Date หรือ null */

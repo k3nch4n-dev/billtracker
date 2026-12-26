@@ -2,7 +2,7 @@ import { html, raw } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { baht, sum } from '../logic/money.js';
 import { countedItems } from '../logic/totals.js';
-import { monthLabel, TH_MONTHS, TH_MONTHS_SHORT } from '../logic/dates.js';
+import { monthLabel, roundMonth, TH_MONTHS, TH_MONTHS_SHORT } from '../logic/dates.js';
 
 const shortLabel = (label) => {
   const i = TH_MONTHS.findIndex((m) => String(label).startsWith(m));
@@ -11,7 +11,7 @@ const shortLabel = (label) => {
 
 export function render({ store }) {
   const { history, items, groups } = store.state;
-  const bars = [...history.slice(-5).map((h) => ({ label: shortLabel(h.label), total: h.total })), { label: shortLabel(monthLabel()), total: sum(countedItems(items, groups)), cur: true }];
+  const bars = [...history.slice(-5).map((h) => ({ label: shortLabel(h.label), total: h.total })), { label: shortLabel(monthLabel(roundMonth(history))), total: sum(countedItems(items, groups)), cur: true }];
   const max = Math.max(...bars.map((b) => b.total), 1);
   return html`<main class="screen" data-key="history">
     <h1 class="title">ประวัติ</h1>

@@ -1,7 +1,7 @@
 import { html, raw } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { baht, bahtShort, sum } from '../logic/money.js';
-import { monthLabel, effectiveDue, isCarried } from '../logic/dates.js';
+import { monthLabel, roundMonth, effectiveDue, isCarried } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
@@ -30,29 +30,30 @@ function gauge(ratio, full, inner) {
 }
 
 function soonRow(s, groups, justPaid) {
-  const isGroup = s.kind === 'group';
-  const all = isGroup ? s.items : [s.item];
+  const isGroup = s.kind === 'group', isBundle = s.kind === 'bundle';
+  const all = isGroup || isBundle ? s.items : [s.item];
   const ids = all.filter((i) => !i.paid).map((i) => i.id);
   const paidIds = all.filter((i) => i.paid).map((i) => i.id);
-  const name = isGroup ? s.group : s.item.name;
+  const name = isGroup ? s.group : isBundle ? s.name : s.item.name;
   const href = isGroup ? groupHref(s.group) : '';
   const sub = s.paid ? html`<span>จ่ายแล้ววันนี้</span>`
     : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}<span>${s.items.length} รายการ</span>`
-    : isCarried(s.item, groups) ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(s.item, groups));
-  const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : s.item.amount;
-  const uncounted = isExcluded(all[0], groups) ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : '';
+    : html`${isCarried(all[0], groups) ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(all[0], groups))}${isBundle ? html`<span>${all.length} รายการ</span>` : ''}`;
+  const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : isBundle ? s.amount : s.item.amount;
+  const uncounted = isBundle && s.uncounted > 0 && s.uncounted < s.amount ? html`<span>ไม่นับ ${bahtShort(s.uncounted)}</span>` : isExcluded(all[0], groups) ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : '';
   const fresh = paidIds.some((id) => justPaid.has(id));
   const row = html`<div data-key="row" class="row ${s.paid ? 'is-paid' : ''} ${fresh ? 'just-paid' : ''}">
       ${isGroup ? html`<a class="row-mid" href="${href}"><span class="row-name">${name}</span><span class="row-sub">${sub}${uncounted}</span></a>`
-        : html`<button type="button" class="row-mid" data-action="edit" data-id="${s.item.id}" aria-label="แก้ไข ${name}"><span class="row-name">${name}</span><span class="row-sub">${sub}${uncounted}</span></button>`}
+        : html`<button type="button" class="row-mid" ${isBundle ? html`data-action="bundle" data-ids="${all.map((i) => i.id).join(',')}" data-name="${name}" aria-label="ดู ${all.length} รายการ ${name}"` : html`data-action="edit" data-id="${s.item.id}" aria-label="แก้ไข ${name}"`}><span class="row-name">${name}</span><span class="row-sub">${sub}${uncounted}</span></button>`}
       <div class="row-amt">${bahtShort(amount)}</div>
       ${payButton(ids, paidIds, name, justPaid)}</div>`;
-  return swipeRow((isGroup ? (s.excluded ? 'gx:' : 'g:') : 'i:') + (isGroup ? s.group + ':' + s.days : s.item.id), ids, name, row);
+  return swipeRow(isBundle ? 'b:' + s.key : (isGroup ? (s.excluded ? 'gx:' : 'g:') : 'i:') + (isGroup ? s.group + ':' + s.days : s.item.id), ids, name, row);
 }
 
 export function render({ store, sync, justPaid = new Set() }) {
-  const { items, groups } = store.state;
+  const { items, groups, history } = store.state;
   const now = new Date();
+  const round = roundMonth(history, now);
   // ยอดสรุปนับเฉพาะบิลของเรา ส่วนรายการด้านล่างยังแสดงครบทุกกลุ่ม
   const mine = countedItems(items, groups);
   const remaining = sum(mine.filter((i) => !i.paid));
@@ -65,12 +66,12 @@ export function render({ store, sync, justPaid = new Set() }) {
   const full = mine.length > 0 && !remaining;
 
   const top = html`
-    <div class="top" data-key="top">${items.length ? eyeButton() : html`<span></span>`}${items.length ? html`<div class="seg view-seg" data-view="${view}" role="group" aria-label="มุมมอง">${[['list', 'รายการ'], ['cal', 'ปฏิทิน']].map(([id, label]) => hx(html`<button type="button" data-action="home-view" data-view="${id}" aria-pressed="${view === id}">${label}</button>`, { key: 'v' + id, cls: 'grow' }))}</div>` : html`<span>${monthLabel(now)}</span>`}
+    <div class="top" data-key="top">${items.length ? eyeButton() : html`<span></span>`}${items.length ? html`<div class="seg view-seg" data-view="${view}" role="group" aria-label="มุมมอง">${[['list', 'รายการ'], ['cal', 'ปฏิทิน']].map(([id, label]) => hx(html`<button type="button" data-action="home-view" data-view="${id}" aria-pressed="${view === id}">${label}</button>`, { key: 'v' + id, cls: 'grow' }))}</div>` : html`<span>${monthLabel(round)}</span>`}
       ${items.length ? html`<button type="button" class="btn-mini ${full ? 'all-paid' : ''}" data-action="close-month" aria-label="ปิดรอบเดือน">ปิดรอบ</button>` : html`<span></span>`}</div>`;
 
   const summary = items.length ? html`
     <section class="hero" data-key="summary" aria-label="สรุปเดือนนี้">
-      ${gauge(ratio, full, html`<div class="soft">${remaining > 0 ? `ยังต้องจ่ายเดือน${monthLabel(now).split(' ')[0]}` : mine.length ? 'จ่ายครบแล้ว' : 'ไม่มีบิลที่นับในยอดรวม'}</div>${bigAmount(remaining)}`)}
+      ${gauge(ratio, full, html`<div class="soft">${remaining > 0 ? `ยังต้องจ่ายเดือน${monthLabel(round).split(' ')[0]}` : mine.length ? 'จ่ายครบแล้ว' : 'ไม่มีบิลที่นับในยอดรวม'}</div>${bigAmount(remaining)}`)}
       <span class="bubble ${full ? 'is-full' : ''}">${full ? `ครบ ${mine.length} บิล` : `จ่ายแล้ว ${paidCount} จาก ${mine.length} บิล`}</span>
       <div class="hero-foot soft"><span>ทั้งเดือน ${bahtShort(total)}</span>${syncLine(store, sync)}</div>
     </section>`

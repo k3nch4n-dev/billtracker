@@ -14,9 +14,9 @@ import { removeItem, restoreItem } from './logic/items.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { clearStatementAmounts } from './logic/card.js';
 import { countedItems, EXCLUDED_LABEL } from './logic/totals.js';
-import { monthLabel } from './logic/dates.js';
+import { monthLabel, roundMonth } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
-import { openItemForm, openGroupForm, openPayAll } from './screens/forms.js';
+import { openItemForm, openGroupForm, openPayAll, openBundle } from './screens/forms.js';
 import { openSyncForm, openShareSync, takeSetupFromUrl, applySetupFromLink, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
 import { money } from './screens/common.js';
 import * as home from './screens/home.js';
@@ -105,7 +105,7 @@ async function askCloseMonth() {
   const unpaid = items.filter((i) => !i.paid);
   const unpaidCounted = countedItems(unpaid, groups);
   const notCounted = unpaid.length - unpaidCounted.length;
-  const label = monthLabel();
+  const label = monthLabel(roundMonth(history));
   const lines = [
     `จ่ายแล้ว ${p.reset} รายการ`,
     unpaidCounted.length ? `ยกไปเดือนหน้า ${unpaidCounted.length} รายการ (${baht(sum(unpaidCounted), { decimals: 0 })})` : 'จ่ายครบทุกรายการ',
@@ -159,6 +159,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'cal-day') { pickDay(el.dataset.day); render(); }
   if (a === 'add') openItemForm(formCtx, { group: el.dataset.group });
   if (a === 'edit') { const item = store.state.items.find((i) => i.id === el.dataset.id); if (item) openItemForm(formCtx, { item }); }
+  if (a === 'bundle') openBundle(formCtx, el.dataset.name, el.dataset.ids.split(','));
   if (a === 'edit-group') openGroupForm(formCtx, el.dataset.group, (newName) => { if (location.hash.startsWith('#/group/')) location.hash = '#/group/' + encodeURIComponent(newName); });
   if (a === 'sync-setup') openSyncForm(formCtx);
   if (a === 'sync-share') openShareSync(formCtx);
