@@ -1,7 +1,7 @@
 import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '3.1.4';
+const VERSION = '3.1.5';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {

@@ -1,5 +1,5 @@
 // รายการ "ใกล้ครบกำหนด" สำหรับหน้าหลัก
-import { effectiveDue, groupName, isCarried, itemDueDays } from './dates.js';
+import { groupName, isCarried, isCharged, payDays, payDue } from './dates.js';
 import { sum } from './money.js';
 import { countedItems, isExcluded, isZero } from './totals.js';
 
@@ -26,6 +26,7 @@ function bundle(rows, groups, now) {
 /**
  * คืนรายการที่ยังไม่จ่ายและครบกำหนดภายใน `within` วัน (รวมที่เลยกำหนด และที่ค้างจากเดือนก่อน)
  * บิลที่ใช้วันครบกำหนดของกลุ่ม จะรวมเป็นแถวเดียวต่อกลุ่ม (เช่น "บัตร KTC 5 รายการ")
+ * บิลที่ตัดบัตรแล้วรวมอยู่ในแถวของกลุ่มบัตร ตามวันครบกำหนดของบัตร
  * บิลของกลุ่มที่ไม่นับในยอดรวมแยกเป็นอีกแถว
  * บิลที่มีวันของตัวเองและเป็นใบเดียวกัน (ดู bundle) รวมเป็นแถวเดียว ส่วนที่ไม่นับอยู่ใน uncounted
  * บิลที่จ่ายไปตั้งแต่ `paidSince` (เช่น ต้นวันนี้) ยังแสดงอยู่ จะได้เห็นว่าจ่ายแล้วและกดยกเลิกได้
@@ -39,9 +40,9 @@ export function dueSoon(items, groups = {}, now = new Date(), within = 7, paidSi
   for (const item of items) {
     if (isZero(item)) continue;
     if (item.paid && !(item.paidAt >= paidSince)) continue;
-    const own = !!item.due;
-    const due = effectiveDue(item, groups);
-    let days = itemDueDays(item, groups, now);
+    const own = !!item.due && !isCharged(item, groups, now);
+    const due = payDue(item, groups, now);
+    let days = payDays(item, groups, now);
     if (isCarried(item, groups, now) && (days === null || days > 0)) days = -1;
     if (days === null || days > within) continue;
     if (!own && due) {
@@ -75,7 +76,7 @@ export function groupSummaries(items, groups = {}, now = new Date()) {
     // กลุ่มที่นับบางบิล: remaining คือเฉพาะที่นับ ส่วนที่ไม่นับอยู่ใน uncounted
     const excluded = all.every((i) => isExcluded(i, groups));
     const main = excluded ? unpaid : countedItems(unpaid, groups);
-    const ds = unpaid.map((i) => (isCarried(i, groups, now) ? -1 : itemDueDays(i, groups, now))).filter((d) => d !== null);
+    const ds = unpaid.map((i) => (isCarried(i, groups, now) ? -1 : payDays(i, groups, now))).filter((d) => d !== null);
     return {
       name,
       items: list,

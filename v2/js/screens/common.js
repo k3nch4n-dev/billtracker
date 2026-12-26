@@ -5,7 +5,10 @@ import { isMasked, baht } from '../logic/money.js';
 import { dueText } from '../logic/dates.js';
 
 export function dueTag(days, dueDay) {
-  const t = dueText(days, dueDay);
+  return statusTag(dueText(days, dueDay));
+}
+
+export function statusTag(t) {
   if (!t) return '';
   return t.tone === 'ok' ? html`<span>${t.text}</span>` : html`<span class="status ${t.tone}">${t.text}</span>`;
 }

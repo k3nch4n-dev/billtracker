@@ -1,5 +1,6 @@
-// บิลลงปฏิทิน: แต่ละบิลอยู่ที่วันครบกำหนดของรอบนี้วันเดียว (ดู itemDueDays)
-import { groupName, isCarried, itemDueDays } from './dates.js';
+// บิลลงปฏิทิน: แต่ละบิลอยู่ที่วันที่ต้องจ่ายของรอบนี้วันเดียว (ดู payDays)
+// บิลที่ตัดบัตรแล้วแต่กลุ่มยังไม่ตั้งวันครบกำหนด อยู่ที่วันตัดบัตร
+import { groupName, isCarried, itemDueDays, payDays } from './dates.js';
 import { sum } from './money.js';
 import { isExcluded } from './totals.js';
 
@@ -16,18 +17,18 @@ function byGroup(items, groups) {
 
 const monthIndex = (d) => d.getFullYear() * 12 + d.getMonth();
 
-/** คืน { days:[{ offset, date, month, items, rows, paid }] เรียงตามวัน, undated, first, last, start } เดือนเป็นเลข ปี*12+เดือน */
+/** คืน { days:[{ offset, date, month, items, rows, paid, carry, late }] เรียงตามวัน, undated, first, last, start } เดือนเป็นเลข ปี*12+เดือน */
 export function calendar(items, groups = {}, now = new Date()) {
   const at = {}, none = [];
   for (const item of items) {
     if (!item.amount) continue;
-    let d = itemDueDays(item, groups, now);
+    let d = payDays(item, groups, now) ?? itemDueDays(item, groups, now);
     if (isCarried(item, groups, now) && (d === null || d > 0)) d = 0; // ค้างจากเดือนก่อน: ต้องจ่ายวันนี้
     if (d === null) none.push(item); else (at[d] = at[d] || []).push(item);
   }
   const days = Object.keys(at).map(Number).sort((a, b) => a - b).map((offset) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    return { offset, date, month: monthIndex(date), items: at[offset], rows: byGroup(at[offset], groups), paid: at[offset].every((i) => i.paid), carry: at[offset].some((i) => isCarried(i, groups, now)) };
+    return { offset, date, month: monthIndex(date), items: at[offset], rows: byGroup(at[offset], groups), paid: at[offset].every((i) => i.paid), carry: at[offset].some((i) => isCarried(i, groups, now)), late: at[offset].some((i) => !i.paid && (isCarried(i, groups, now) || payDays(i, groups, now) < 0)) };
   });
   const today = monthIndex(now);
   const months = [today, ...days.map((d) => d.month)];

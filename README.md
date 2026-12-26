@@ -11,6 +11,7 @@ https://k3nch4n-dev.github.io/billtracker/
 - `v2/js/logic/` ส่วนคำนวณล้วน, `v2/js/ui/` ชิ้นส่วนหน้าจอ, `v2/js/screens/` หน้าละไฟล์
 - data.json: `{items, history, updatedAt}` เหมือนเดิม + `groups` (วันครบกำหนด/บัตรเครดิต/ไม่นับในยอดรวม `excluded` ของกลุ่ม; ตั้งรายบิลได้ที่ `items[].excluded`) และ `finance`
 - วันครบกำหนด: `due` คือวันของทุกเดือน `items[].dueMonth` (`YYYY-MM`) คือเดือนของรอบนี้ ปิดรอบแล้วเลื่อนไปเดือนถัดไป ถ้าไม่มี แอปเดาจากวันนี้
+- กลุ่มที่เป็นบัตรเครดิต: วันของบิลคือวันตัดบัตร พ้นวันนั้นขึ้นว่า "ตัดบัตรแล้ว" และไปรวมจ่ายในวันครบกำหนดของกลุ่ม (ดู `payDays` ใน `v2/js/logic/dates.js`)
 
 - หน้าตาตาม design system "BillTracker" ค่าสี ฟอนต์ ระยะ อยู่ที่ `v2/css/tokens.css`
 - หน้าหลักสลับ รายการ/ปฏิทิน: วันของบิลดู `v2/js/logic/calendar.js` หน้าตาดู `v2/js/screens/calendar.js` กระดาษพลิกดู `v2/js/ui/paper.js`
