@@ -2,6 +2,7 @@
 import { html } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
+import { setCash } from '../logic/pay.js';
 import { baht, sum } from '../logic/money.js';
 import { EXCLUDED_LABEL } from '../logic/totals.js';
 import { makeBackup, parseBackup, describeBackup, backupFileName } from '../logic/backup.js';
@@ -195,10 +196,10 @@ export function openFinanceForm(ctx) {
       const s = String(v[k]).replace(/,/g, '').trim();
       if (s === '') { out[k] = 0; continue; }
       const n = Number(s);
-      if (isNaN(n) || n < 0) errors[k] = 'ใส่เป็นตัวเลข'; else out[k] = n;
+      if (isNaN(n) || (n < 0 && k !== 'cash')) errors[k] = 'ใส่เป็นตัวเลข'; else out[k] = n;
     }
     if (Object.keys(errors).length) { showErrors(form, errors); return; }
-    store.update((st) => { Object.assign(st.finance, out); });
+    store.update((st) => { setCash(st, out.cash); Object.assign(st.finance, out); });
     close();
     toast('บันทึกตัวเลขการเงินแล้ว');
   });

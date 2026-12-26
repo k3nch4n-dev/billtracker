@@ -3,6 +3,7 @@ import { ICONS } from '../ui/icons.js';
 import { baht, bahtShort, sum } from '../logic/money.js';
 import { monthLabel, roundMonth, effectiveDue, isCarried } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
+import { minAbove } from '../logic/card.js';
 import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
 import { hx } from '../ui/haptics.js';
@@ -29,15 +30,17 @@ function gauge(ratio, full, inner) {
     <div class="gauge-text">${inner}</div></div>`;
 }
 
-function soonRow(s, groups, justPaid) {
+function soonRow(s, state, justPaid) {
+  const { groups } = state;
   const isGroup = s.kind === 'group', isBundle = s.kind === 'bundle';
   const all = isGroup || isBundle ? s.items : [s.item];
   const ids = all.filter((i) => !i.paid).map((i) => i.id);
   const paidIds = all.filter((i) => i.paid).map((i) => i.id);
   const name = isGroup ? s.group : isBundle ? s.name : s.item.name;
   const href = isGroup ? groupHref(s.group) : '';
+  const min = isGroup && !s.paid ? minAbove(state, s.group, sum(s.items)) : 0;
   const sub = s.paid ? html`<span>จ่ายแล้ววันนี้</span>`
-    : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}<span>${s.items.length} รายการ</span>`
+    : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}${min ? html`<span class="status soon">ขั้นต่ำ ${bahtShort(min)}</span>` : html`<span>${s.items.length} รายการ</span>`}`
     : html`${isCarried(all[0], groups) ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(all[0], groups))}${isBundle ? html`<span>${all.length} รายการ</span>` : ''}`;
   const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : isBundle ? s.amount : s.item.amount;
   const uncounted = isBundle && s.uncounted > 0 && s.uncounted < s.amount ? html`<span>ไม่นับ ${bahtShort(s.uncounted)}</span>` : isExcluded(all[0], groups) ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : '';
@@ -79,7 +82,7 @@ export function render({ store, sync, justPaid = new Set() }) {
       <div class="hero-foot soft">${syncLine(store, sync)}</div>
       <button type="button" class="bubble" data-action="add">เพิ่มบิลแรก</button></section>`;
 
-  const soonList = soon.length ? html`<h2 class="card-head" data-key="soon-h">ใกล้ครบกำหนด</h2>${soon.map((s) => soonRow(s, groups, justPaid))}` : '';
+  const soonList = soon.length ? html`<h2 class="card-head" data-key="soon-h">ใกล้ครบกำหนด</h2>${soon.map((s) => soonRow(s, store.state, justPaid))}` : '';
 
   const groupList = summaries.length ? html`<section class="card" data-key="groups">
       ${soonList}<h2 class="card-head" data-key="groups-h">ทุกกลุ่ม</h2>

@@ -40,7 +40,7 @@ export function closeMonth(items, history, label, groups = {}, now = new Date())
     const dueMonth = nextDueMonth(src, groups, now);
     if (dueMonth) i.dueMonth = dueMonth; else delete i.dueMonth;
     i.paid = false; i.carry = false;
-    delete i.paidAt;
+    delete i.paidAt; delete i.cashTaken;
     nextItems.push(i);
   }
   return { items: nextItems, history: nextHistory, finished };

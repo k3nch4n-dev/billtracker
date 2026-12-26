@@ -9,7 +9,7 @@ import { ICONS } from './ui/icons.js';
 import { enableSwipe } from './ui/swipe.js';
 import { hx, forwardHaptic } from './ui/haptics.js';
 import { morph, tweenCounts, reducedMotion } from './ui/morph.js';
-import { setPaid, restorePaid } from './logic/pay.js';
+import { payBills, undoPay } from './logic/pay.js';
 import { removeItem, restoreItem } from './logic/items.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { clearStatementAmounts } from './logic/card.js';
@@ -86,16 +86,16 @@ function applyTheme(v) {
 const UNDO_MS = 6000;
 
 function pay(ids, paid = true, name = '') {
-  let before = [];
+  let done = { before: [] };
   if (paid) { ids.forEach((id) => justPaid.add(id)); setTimeout(() => ids.forEach((id) => justPaid.delete(id)), 900); }
-  store.update((st) => { before = setPaid(st.items, ids, paid); });
-  if (!before.length) return;
-  const n = before.length;
+  store.update((st) => { done = payBills(st, ids, paid); });
+  const n = done.before.length;
+  if (!n) return;
   const label = n === 1 && !name ? '1 รายการ' : n === 1 ? `"${name}"` : `${name ? name + ' ' : ''}${n} รายการ`;
   if (paid && navigator.vibrate) navigator.vibrate(10);
   toast(paid ? `จ่าย ${label} แล้ว` : `ยกเลิกจ่าย ${label}`, {
     action: 'เลิกทำ', duration: UNDO_MS,
-    onAction: () => store.update((st) => restorePaid(st.items, before)),
+    onAction: () => store.update((st) => undoPay(st, done)),
   });
 }
 

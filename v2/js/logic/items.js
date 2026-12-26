@@ -63,6 +63,11 @@ export function addItem(state, data, now = Date.now()) {
 
 export function updateItem(state, id, data) {
   const it = state.items.find((i) => i.id === id);
+  // แก้ยอดบิลที่หักจากเงินที่มีไปแล้ว: หักเพิ่มหรือคืนส่วนต่าง
+  if (it && it.cashTaken !== undefined && data.amount !== undefined && data.amount !== it.cashTaken) {
+    state.finance.cash = Math.round(((Number(state.finance.cash) || 0) + it.cashTaken - data.amount) * 100) / 100;
+    it.cashTaken = data.amount;
+  }
   if (it) Object.assign(it, data);
   return it;
 }

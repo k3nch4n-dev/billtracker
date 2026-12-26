@@ -16,6 +16,13 @@ export function cardAmounts(state, name) {
   return { full, min, fullEst: !(set.full > 0), minEst: !(set.min > 0), estFull, estMin: Math.min(Math.ceil(estFull * MIN_RATE), estFull) };
 }
 
+/** ขั้นต่ำจากใบแจ้งหนี้ ถ้ามากกว่ายอดที่กำลังจะจ่าย (บัตรอาจมีรายการที่ไม่ได้ใส่เป็นบิล) ไม่งั้นคืน 0 */
+export function minAbove(state, name, amount) {
+  if (!(state.groups[name] || {}).isCard) return 0;
+  const min = Number(((state.finance.cards || {})[name] || {}).min) || 0;
+  return min > amount ? min : 0;
+}
+
 /** ตอนปิดรอบ ล้างยอดที่ใส่จากใบแจ้งหนี้ ให้กลับไปประมาณใหม่ในรอบถัดไป */
 export function clearStatementAmounts(finance) {
   const cards = { ...((finance && finance.cards) || {}) };
