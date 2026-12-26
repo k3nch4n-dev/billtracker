@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup, splitDue, groupDueMonth } from '../logic/items.js';
 import { KEYS } from '../store.js';
 import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
-import { EXCLUDED_LABEL, countedItems } from '../logic/totals.js';
+import { EXCLUDED_LABEL, countedItems, isZero } from '../logic/totals.js';
 import { cardAmounts, minAbove } from '../logic/card.js';
 import { groupName, itemDueDate, dateKey } from '../logic/dates.js';
 import { bahtShort, sum } from '../logic/money.js';
@@ -75,7 +75,18 @@ export function openItemForm(ctx, opts = {}) {
   const hasMore = src && (src.total || src.current || src.due || src.note || src.must || src.plan);
   const title = editing ? 'แก้ไขบิล' : opts.copy ? 'ทำซ้ำบิล' : 'เพิ่มบิล';
 
-  const { sheet, close } = openSheet(html`
+  let close, form, opened;
+  // ปิดทั้งที่กรอกค้างไว้: ให้กลับมากรอกต่อได้จากฟอร์มเดิม
+  const state = () => JSON.stringify([readForm(form), ownExcluded]);
+  const onClose = (r) => {
+    if (r !== null || state() === opened) return;
+    toast('ยังไม่ได้บันทึก', { action: 'กรอกต่อ', duration: 8000, onAction: () => {
+      const again = openSheet(html`<h2>${title}</h2><div data-slot></div>`, { label: title, focus: '.sheet-close', onClose });
+      close = again.close;
+      again.sheet.querySelector('[data-slot]').replaceWith(form);
+    } });
+  };
+  const first = openSheet(html`
     <form class="form" novalidate>
       <h2>${title}</h2>
       <div class="field amount-field" data-field="amount">
@@ -116,9 +127,9 @@ export function openItemForm(ctx, opts = {}) {
           <button type="submit" class="btn primary">${editing ? 'บันทึก' : 'เพิ่มบิล'}</button>
         </div>
       </div>
-    </form>`, { label: title, focus: editing && TOUCH ? '.sheet-close' : '#f-amount' });
-
-  const form = sheet.querySelector('form');
+    </form>`, { label: title, focus: editing && TOUCH ? '.sheet-close' : '#f-amount', onClose });
+  close = first.close;
+  form = first.sheet.querySelector('form');
   const groupInput = form.elements.group;
   const newGroup = form.elements.newgroup;
   // กลุ่มที่ไม่นับทั้งกลุ่ม: ล็อกช่องไว้ แต่จำค่าของบิลเองไม่ให้หาย
@@ -168,6 +179,7 @@ export function openItemForm(ctx, opts = {}) {
   const chosen = form.querySelector('.chips.scroll [aria-checked="true"]');
   if (chosen) chosen.parentElement.scrollLeft = chosen.offsetLeft - chosen.parentElement.offsetLeft - 20;
   wireCalc(form);
+  opened = state();
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -217,7 +229,7 @@ function wireAmount(form, startHidden) {
 
 /** จ่ายทุกบิลที่ยังไม่จ่ายในกลุ่ม ยืนยันด้วยการเลื่อน */
 export function openPayAll(ctx, name, onPay) {
-  const unpaid = ctx.store.state.items.filter((i) => groupName(i) === name && !i.paid);
+  const unpaid = ctx.store.state.items.filter((i) => groupName(i) === name && !i.paid && !isZero(i));
   if (!unpaid.length) return;
   const total = sum(unpaid);
   const counted = sum(countedItems(unpaid, ctx.store.state.groups));

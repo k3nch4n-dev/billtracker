@@ -13,7 +13,7 @@ import { payBills, undoPay } from './logic/pay.js';
 import { removeItem, restoreItem } from './logic/items.js';
 import { previewClose, closeMonth } from './logic/month.js';
 import { clearStatementAmounts } from './logic/card.js';
-import { countedItems, EXCLUDED_LABEL } from './logic/totals.js';
+import { countedItems, isZero, EXCLUDED_LABEL } from './logic/totals.js';
 import { monthLabel, roundMonth } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
 import { openItemForm, openGroupForm, openPayAll, openBundle } from './screens/forms.js';
@@ -102,7 +102,7 @@ function pay(ids, paid = true, name = '') {
 async function askCloseMonth() {
   const { items, history, groups } = store.state;
   const p = previewClose(items);
-  const unpaid = items.filter((i) => !i.paid);
+  const unpaid = items.filter((i) => !i.paid && !isZero(i));
   const unpaidCounted = countedItems(unpaid, groups);
   const notCounted = unpaid.length - unpaidCounted.length;
   const label = monthLabel(roundMonth(history));

@@ -95,6 +95,7 @@ a.row:active, button.row:active, .row:has(> .row-mid:is(a, button):active) { bac
 .row-name { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--t-state) ease; }
 .row-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink-soft); }
 .row-sub span { white-space: pre-line; overflow-wrap: anywhere; }
+.row-sub .row-note { flex: 0 1 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .row-amt { flex: none; font-weight: 600; text-align: right; transition: color var(--t-state) ease; }
 .row.is-paid .row-name, .row.is-paid .row-amt { color: var(--ink-soft); font-weight: 500; }
 .row.just-paid { animation: paid-flash 700ms ease-out; }
