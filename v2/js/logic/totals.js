@@ -9,6 +9,9 @@ export function isExcluded(item, groups = {}) {
   return !!item.excluded || !!(groups[groupName(item)] || {}).excluded;
 }
 
+/** ยังไม่มียอดต้องจ่าย (เช่น ผ่อนที่ยังไม่เริ่ม): ไม่มีปุ่มจ่าย ไม่นับเป็นบิลที่ต้องจ่ายหรือบิลค้าง */
+export const isZero = (item) => !item.paid && !(Number(item.amount) > 0);
+
 /** เฉพาะบิลที่นับในยอดรวม */
 export function countedItems(items, groups = {}) {
   return items.filter((i) => !isExcluded(i, groups));

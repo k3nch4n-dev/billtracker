@@ -54,7 +54,7 @@ function dateIn(dueDay, month) {
   return new Date(+m[1], m[2] - 1, Math.min(dueDay, new Date(+m[1], +m[2], 0).getDate()));
 }
 
-const monthKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1);
+export const monthKey = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1);
 export const dateKey = (d) => monthKey(d) + '-' + pad(d.getDate());
 
 /**

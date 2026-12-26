@@ -4,7 +4,7 @@ import { baht, bahtShort, sum } from '../logic/money.js';
 import { monthLabel, roundMonth, effectiveDue, isCarried } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { minAbove } from '../logic/card.js';
-import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
+import { countedItems, isExcluded, isZero, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
 import { hx } from '../ui/haptics.js';
 import { logoTile } from '../ui/logo.js';
@@ -58,7 +58,7 @@ export function render({ store, sync, justPaid = new Set() }) {
   const now = new Date();
   const round = roundMonth(history, now);
   // ยอดสรุปนับเฉพาะบิลของเรา ส่วนรายการด้านล่างยังแสดงครบทุกกลุ่ม
-  const mine = countedItems(items, groups);
+  const mine = countedItems(items.filter((i) => !isZero(i)), groups);
   const remaining = sum(mine.filter((i) => !i.paid));
   const total = sum(mine);
   const paidCount = mine.filter((i) => i.paid).length;
@@ -89,7 +89,7 @@ export function render({ store, sync, justPaid = new Set() }) {
       ${summaries.map((g) => html`<a class="row ${g.allPaid ? 'is-paid' : ''}" data-key="${'grp:' + g.name}" data-flip href="${groupHref(g.name)}">
         ${logoTile(g.meta.logo, g.name)}
         <span class="row-mid"><span class="row-name">${g.name}</span>
-          <span class="row-sub"><span>${g.allPaid ? 'จ่ายครบแล้ว' : `จ่ายแล้ว ${g.paidCount} จาก ${g.items.length}`}</span>${g.excluded ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : g.uncounted > 0 ? html`<span>ไม่นับอีก ${bahtShort(g.uncounted)}</span>` : ''}</span></span>
+          <span class="row-sub"><span>${!g.items.length ? 'ยังไม่มียอด' : g.allPaid ? 'จ่ายครบแล้ว' : `จ่ายแล้ว ${g.paidCount} จาก ${g.items.length}`}</span>${g.excluded ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : g.uncounted > 0 ? html`<span>ไม่นับอีก ${bahtShort(g.uncounted)}</span>` : ''}</span></span>
         <span class="row-amt">${g.allPaid ? '' : bahtShort(g.remaining)}</span>${raw(ICONS.next)}</a>`)}
     </section>` : '';
 

@@ -1,8 +1,7 @@
-import { html, raw } from '../ui/dom.js';
-import { ICONS } from '../ui/icons.js';
+import { html } from '../ui/dom.js';
 import { KEYS } from '../store.js';
 
-const VERSION = '3.1.3';
+const VERSION = '3.1.4';
 
 /** ข้อความเตือนเรื่องซิงก์ ว่างเปล่าถ้าไม่มีอะไรต้องบอก */
 export function syncWarning(store, sync) {
@@ -112,7 +111,6 @@ export function render({ store, sync, push }) {
       <button type="button" class="row" data-action="backup-file"><span class="row-mid"><span class="row-name">บันทึกไฟล์สำรอง</span><span class="row-sub">ไฟล์ .json</span></span></button>
       <button type="button" class="row" data-action="backup-copy"><span class="row-mid"><span class="row-name">คัดลอกข้อมูลสำรอง</span><span class="row-sub">ใช้เมื่อเปิดใน LINE</span></span></button>
       <button type="button" class="row" data-action="restore"><span class="row-mid"><span class="row-name">กู้คืนข้อมูล</span><span class="row-sub">จากไฟล์หรือข้อความ</span></span></button>
-      <a class="row" href="v1/"><span class="row-mid"><span class="row-name">เปิดแอปเดิม</span><span class="row-sub">ใช้ข้อมูลชุดเดียวกัน</span></span>${raw(ICONS.next)}</a>
     </section>
     <p class="soft" style="margin:16px 4px 0;text-align:center">เวอร์ชัน ${VERSION}</p>
   </main>`;

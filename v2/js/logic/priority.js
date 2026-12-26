@@ -1,7 +1,7 @@
 // รายการ "ใกล้ครบกำหนด" สำหรับหน้าหลัก
 import { effectiveDue, groupName, isCarried, itemDueDays } from './dates.js';
 import { sum } from './money.js';
-import { countedItems, isExcluded } from './totals.js';
+import { countedItems, isExcluded, isZero } from './totals.js';
 
 /** ชื่อบิลที่ตัดยอดและวงเล็บท้ายชื่อ เช่น "ABC สินเชื่อ ฿5,000" และ "ABC สินเชื่อ (หารครึ่ง)" = "ABC สินเชื่อ" */
 export const baseName = (name) => String(name).replace(/[\s-]*(฿\s*[\d,.]+|\([^()]*\))\s*$/, '').trim() || String(name);
@@ -37,6 +37,7 @@ export function dueSoon(items, groups = {}, now = new Date(), within = 7, paidSi
   const rows = [];
   const byGroup = {};
   for (const item of items) {
+    if (isZero(item)) continue;
     if (item.paid && !(item.paidAt >= paidSince)) continue;
     const own = !!item.due;
     const due = effectiveDue(item, groups);
@@ -68,10 +69,11 @@ export function dueSoon(items, groups = {}, now = new Date(), within = 7, paidSi
 export function groupSummaries(items, groups = {}, now = new Date()) {
   const map = {};
   for (const item of items) (map[groupName(item)] = map[groupName(item)] || []).push(item);
-  return Object.entries(map).map(([name, list]) => {
+  return Object.entries(map).map(([name, all]) => {
+    const list = all.filter((i) => !isZero(i));
     const unpaid = list.filter((i) => !i.paid);
     // กลุ่มที่นับบางบิล: remaining คือเฉพาะที่นับ ส่วนที่ไม่นับอยู่ใน uncounted
-    const excluded = list.every((i) => isExcluded(i, groups));
+    const excluded = all.every((i) => isExcluded(i, groups));
     const main = excluded ? unpaid : countedItems(unpaid, groups);
     const ds = unpaid.map((i) => (isCarried(i, groups, now) ? -1 : itemDueDays(i, groups, now))).filter((d) => d !== null);
     return {

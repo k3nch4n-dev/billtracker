@@ -5,7 +5,7 @@ import { cardAmounts, minAbove } from '../logic/card.js';
 import { ICONS } from '../ui/icons.js';
 import { bahtShort, sum } from '../logic/money.js';
 import { effectiveDue, groupName, isCarried, itemDueDays } from '../logic/dates.js';
-import { countedItems, isExcluded, EXCLUDED_LABEL } from '../logic/totals.js';
+import { countedItems, isExcluded, isZero, EXCLUDED_LABEL } from '../logic/totals.js';
 import { logoTile } from '../ui/logo.js';
 import { dueTag, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
 
@@ -17,7 +17,7 @@ function subLine(i, meta) {
   const pr = progress(i);
   if (pr) parts.push(pr.isLast ? `งวดสุดท้าย ${pr.current}/${pr.total}` : `งวด ${pr.current}/${pr.total} · จบ\u00a0${pr.endLabel}`);
   if (!i.paid && i.due) parts.push(dueTag(itemDueDays(i), i.due));
-  if (i.note) parts.push(i.note);
+  if (i.note) parts.push(html`<span class="row-note">${i.note}</span>`);
   if (!parts.length) return '';
   return html`<span class="row-sub">${parts.map((p) => (typeof p === 'string' ? html`<span>${p}</span>` : p))}</span>`;
 }
@@ -31,7 +31,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
   if (!list.length) {
     return html`<main class="screen" data-key="group-none"><div class="top">${BACK}</div><section class="card"><div class="empty">ไม่พบกลุ่มนี้</div></section></main>`;
   }
-  const unpaid = list.filter((i) => !i.paid);
+  const unpaid = list.filter((i) => !i.paid && !isZero(i));
   const next = unpaid.map((i) => ({ due: effectiveDue(i, groups), days: itemDueDays(i, groups) })).filter((x) => x.due).sort((a, b) => a.days - b.days)[0];
   // ยอดใหญ่คือส่วนที่นับ ถ้าไม่นับทั้งกลุ่มให้แสดงยอดจริงของกลุ่ม
   const excluded = list.every((i) => isExcluded(i, groups));
@@ -57,10 +57,10 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
     </section>
     <section class="card" data-key="items">
       <h2 class="card-head">${list.length} รายการ<span>ปัดขวาจ่าย ปัดซ้ายลบ</span></h2>
-      ${list.map((i) => swipeRow('i:' + i.id, i.paid ? [] : [i.id], i.name, html`<div data-key="row" class="row ${i.paid ? 'is-paid' : ''} ${justPaid.has(i.id) ? 'just-paid' : ''} ${justAdded.has(i.id) ? 'just-paid is-new' : ''}">
+      ${list.map((i) => swipeRow('i:' + i.id, i.paid || isZero(i) ? [] : [i.id], i.name, html`<div data-key="row" class="row ${i.paid ? 'is-paid' : ''} ${justPaid.has(i.id) ? 'just-paid' : ''} ${justAdded.has(i.id) ? 'just-paid is-new' : ''}">
         <button type="button" class="row-mid" data-action="edit" data-id="${i.id}" aria-label="แก้ไข ${i.name}"><span class="row-name">${i.name}</span>${subLine(i, meta)}</button>
         <div class="row-amt">${bahtShort(i.amount)}</div>
-        ${payButton(i.paid ? [] : [i.id], [i.id], i.name, justPaid)}</div>`, i.id))}
+        ${isZero(i) ? '' : payButton(i.paid ? [] : [i.id], [i.id], i.name, justPaid)}</div>`, i.id))}
     </section>
     <div class="foot" data-key="foot">
       ${hx(html`<button type="button" class="btn quiet" data-action="add" data-group="${name}">เพิ่มบิล</button>`, { cls: 'grow', key: 'add' })}
