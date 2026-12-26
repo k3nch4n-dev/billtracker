@@ -1,7 +1,7 @@
 import { html, raw } from '../ui/dom.js';
 import { hx } from '../ui/haptics.js';
 import { progress } from '../logic/installment.js';
-import { cardAmounts } from '../logic/card.js';
+import { cardAmounts, minAbove } from '../logic/card.js';
 import { ICONS } from '../ui/icons.js';
 import { bahtShort, sum } from '../logic/money.js';
 import { effectiveDue, groupName, isCarried, itemDueDays } from '../logic/dates.js';
@@ -52,7 +52,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
       ${soft(`${unpaid.length ? 'ยังต้องจ่าย' : 'จ่ายครบแล้ว'} จาก ${bahtShort(sum(main))}`)}
       ${uncounted > 0 ? soft(`${EXCLUDED_LABEL}อีก ${bahtShort(uncounted)}`) : ''}
       ${metaLine ? soft(metaLine) : ''}
-      ${meta.isCard ? html`<div class="hero-foot soft"><span>ยอดเต็ม${ca.fullEst ? ' ~' : ''} ${bahtShort(ca.full)}</span><span>ขั้นต่ำ${ca.minEst ? ' ~' : ''} ${bahtShort(ca.min)}</span></div>` : ''}
+      ${meta.isCard ? html`<div class="hero-foot soft"><span>ยอดเต็ม${ca.fullEst ? ' ~' : ''} ${bahtShort(ca.full)}</span><span class="${unpaid.length && minAbove(store.state, name, sum(list)) ? 'status soon' : ''}">ขั้นต่ำ${ca.minEst ? ' ~' : ''} ${bahtShort(ca.min)}</span></div>` : ''}
       ${next && next.days <= 3 ? html`<span class="bubble">${dueTag(next.days, next.due)}</span>` : !meta.due ? html`<button type="button" class="bubble" data-action="edit-group" data-group="${name}">ตั้งวันครบกำหนด</button>` : ''}
     </section>
     <section class="card" data-key="items">

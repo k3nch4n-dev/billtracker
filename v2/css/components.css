@@ -67,7 +67,7 @@
   box-shadow: var(--shadow-float); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--primary); }
 button.bubble { min-height: var(--tap); cursor: pointer; }
 .bubble.is-full { color: var(--paid); }
-.hero-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-4); margin-top: var(--space-3); }
+.hero-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-4); margin-top: var(--space-3); align-items: baseline; }
 .syncline { display: flex; align-items: center; gap: 6px; }
 .group-name { margin: var(--space-3) 0 0; max-width: 100%; font-size: 18px; line-height: 26px; font-weight: 600; overflow-wrap: anywhere; }
 .hero .status { margin: var(--space-1) 0; }

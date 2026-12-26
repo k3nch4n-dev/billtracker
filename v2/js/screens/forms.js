@@ -12,7 +12,7 @@ import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames
 import { KEYS } from '../store.js';
 import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
 import { EXCLUDED_LABEL, countedItems } from '../logic/totals.js';
-import { cardAmounts } from '../logic/card.js';
+import { cardAmounts, minAbove } from '../logic/card.js';
 import { groupName, itemDueDate, dateKey } from '../logic/dates.js';
 import { bahtShort, sum } from '../logic/money.js';
 import { pressKey, group as groupDigits } from '../logic/amount-input.js';
@@ -221,12 +221,14 @@ export function openPayAll(ctx, name, onPay) {
   if (!unpaid.length) return;
   const total = sum(unpaid);
   const counted = sum(countedItems(unpaid, ctx.store.state.groups));
+  const min = minAbove(ctx.store.state, name, sum(ctx.store.state.items.filter((i) => groupName(i) === name)));
   const mixed = counted > 0 && counted < total;
   const { sheet, close } = openSheet(html`
     <h2>จ่ายทั้งหมด</h2>
     <div class="amount ${total >= 1e6 ? 'is-long' : ''}">${money(total)}</div>
     <div class="kv"><span>กลุ่ม</span><b>${name}</b></div>
     <div class="kv"><span>จำนวน</span><b>${unpaid.length} บิล</b></div>
+    ${min ? html`<div class="kv"><span>ขั้นต่ำของบัตร</span><b class="status soon">${bahtShort(min)}</b></div>` : ''}
     ${mixed ? html`<div class="kv"><span>นับในยอดรวม</span><b>${bahtShort(counted)}</b></div>
     <div class="kv"><span>${EXCLUDED_LABEL}</span><b>${bahtShort(total - counted)}</b></div>` : ''}
     ${slideHtml('เลื่อนเพื่อจ่าย', `จ่ายทั้งหมด ${bahtShort(total)}`)}`, { label: 'จ่ายทั้งหมด', focus: '.sheet-close' });
