@@ -72,10 +72,44 @@ export function itemDueDays(item, groups = {}, now = new Date()) {
   return dueDays(due, at) + Math.round((dayStart(at) - dayStart(now)) / 864e5);
 }
 
+/** ใบแจ้งหนี้บัตรครบกำหนดหลังตัดรอบราว 15 วันขึ้นไป */
+const CARD_GAP = 15;
+
+/** บิลที่ตัดผ่านบัตร: อยู่ในกลุ่มบัตรเครดิตและมีวันของตัวเอง วันนั้นคือวันตัดบัตร ส่วนวันที่ต้องจ่ายจริงคือวันของกลุ่ม */
+const onCard = (item, groups) => !!item.due && !!(groups[groupName(item)] || {}).isCard;
+
+/** ตัดบัตรไปแล้ว (ผ่านวันตัดแล้ว) บิลที่จ่ายแล้วดูจากวันที่จ่าย จะได้ไม่ย้ายวันเมื่อกดจ่าย */
+export function isCharged(item, groups = {}, now = new Date()) {
+  if (!onCard(item, groups)) return false;
+  const at = item.paid && item.paidAt ? Math.round((dayStart(new Date(item.paidAt)) - dayStart(now)) / 864e5) : 0;
+  return itemDueDays(item, groups, now) < at;
+}
+
+/** วันที่ต้องจ่ายจริง: ของกลุ่มถ้าตัดบัตรแล้ว ไม่งั้นของบิล */
+export function payDue(item, groups = {}, now = new Date()) {
+  return isCharged(item, groups, now) ? groups[groupName(item)].due || null : effectiveDue(item, groups);
+}
+
+/**
+ * จำนวนวันถึงวันที่ต้องจ่ายจริง ต่างจาก itemDueDays เฉพาะบิลที่ตัดบัตรแล้ว
+ * ซึ่งต้องจ่ายในวันครบกำหนดของบัตรครั้งแรกหลังวันตัด คืน null ถ้ากลุ่มยังไม่ตั้งวัน
+ */
+export function payDays(item, groups = {}, now = new Date()) {
+  const charge = itemDueDays(item, groups, now);
+  if (!isCharged(item, groups, now)) return charge;
+  const due = payDue(item, groups, now);
+  if (!due) return null;
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + charge + CARD_GAP);
+  let d = dateIn(due, monthKey(from));
+  if (d < from) d = dateIn(due, monthKey(new Date(from.getFullYear(), from.getMonth() + 1, 1)));
+  return Math.round((d - dayStart(now)) / 864e5);
+}
+
 /** ค้างจากเดือนก่อนจริงไหม: ปิดรอบไปแล้วแต่ยังไม่ถึงวันครบกำหนดที่ระบุเดือนไว้ ไม่ถือว่าค้าง */
 export function isCarried(item, groups = {}, now = new Date()) {
   if (!item.carry || item.paid) return false;
-  return !(dateIn(1, item.dueMonth) && itemDueDays(item, groups, now) >= 0);
+  const d = payDays(item, groups, now);
+  return !(dateIn(1, item.dueMonth) && d !== null && d >= 0);
 }
 
 /**
@@ -107,7 +141,12 @@ export function nextDueMonth(item, groups = {}, now = new Date()) {
   // ไม่รู้เดือนแน่ชัดและดูเหมือนจ่ายก่อนเกิน 20 วัน: น่าจะเป็นการจ่ายช้าของเดือนก่อนหน้า
   if (!dateIn(1, item.dueMonth) && cur - dayStart(item.paidAt ? new Date(item.paidAt) : now) > 20 * 864e5) m--;
   // ค้างมาหลายเดือนแล้วเพิ่งจ่าย: ข้ามไปรอบที่ยังไม่ผ่านไปเกิน 7 วัน
-  while (dayStart(now) - dateIn(due, monthKey(new Date(y, m, 1))) > 7 * 864e5) m++;
+  // บิลที่ตัดบัตรดูจากวันจ่ายบัตร จะได้ไม่ข้ามเดือนที่ตัดไปแล้วแต่ยังไม่ถึงวันจ่าย
+  const late = (month) => {
+    const next = { ...item, paid: false, dueMonth: month };
+    return -(payDays(next, groups, now) ?? itemDueDays(next, groups, now));
+  };
+  while (late(monthKey(new Date(y, m, 1))) > 7) m++;
   return monthKey(new Date(y, m, 1));
 }
 
@@ -119,4 +158,19 @@ export function dueText(days, dueDay) {
   if (days === 1) return { tone: 'soon', text: 'พรุ่งนี้' };
   if (days <= 3) return { tone: 'soon', text: 'อีก ' + days + ' วัน' };
   return { tone: 'ok', text: 'อีก ' + days + ' วัน · วันที่ ' + dueDay };
+}
+
+const CHARGE_TODAY = { tone: 'ok', text: 'ตัดบัตรวันนี้' };
+
+/** สถานะของวันที่บิลชุดนี้ต้องจ่าย: ถ้าวันนี้มีแต่บิลที่จะตัดผ่านบัตร บอกว่าตัดบัตรวันนี้ */
+export function dayStatus(items, days, dueDay, groups = {}, now = new Date()) {
+  if (days === 0 && items.every((i) => onCard(i, groups) && !isCharged(i, groups, now))) return CHARGE_TODAY;
+  return dueText(days, dueDay);
+}
+
+/** สถานะของบิลที่ยังไม่จ่าย: เหมือน dueText แต่บิลที่ตัดผ่านบัตรบอกว่าตัดบัตรแล้ว จนกว่าจะเลยกำหนดของบัตร */
+export function dueStatus(item, groups = {}, now = new Date()) {
+  const days = payDays(item, groups, now);
+  if (isCharged(item, groups, now) && !(days < 0)) return { tone: 'ok', text: 'ตัดบัตรแล้ว' };
+  return dayStatus([item], days, payDue(item, groups, now), groups, now);
 }

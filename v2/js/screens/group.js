@@ -4,19 +4,19 @@ import { progress } from '../logic/installment.js';
 import { cardAmounts, minAbove } from '../logic/card.js';
 import { ICONS } from '../ui/icons.js';
 import { bahtShort, sum } from '../logic/money.js';
-import { effectiveDue, groupName, isCarried, itemDueDays } from '../logic/dates.js';
+import { dayStatus, dueStatus, groupName, isCarried, payDays, payDue } from '../logic/dates.js';
 import { countedItems, isExcluded, isZero, EXCLUDED_LABEL } from '../logic/totals.js';
 import { logoTile } from '../ui/logo.js';
-import { dueTag, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
+import { statusTag, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
 
-function subLine(i, meta) {
+function subLine(i, meta, groups) {
   const parts = [];
   if (i.excluded && !meta.excluded) parts.push(html`<span class="status off">${EXCLUDED_LABEL}</span>`);
   if (i.paid) parts.push('จ่ายแล้ว');
-  else if (isCarried(i)) parts.push(html`<span class="status late">ค้างจากเดือนก่อน</span>`);
+  else if (isCarried(i, groups)) parts.push(html`<span class="status late">ค้างจากเดือนก่อน</span>`);
   const pr = progress(i);
   if (pr) parts.push(pr.isLast ? `งวดสุดท้าย ${pr.current}/${pr.total}` : `งวด ${pr.current}/${pr.total} · จบ\u00a0${pr.endLabel}`);
-  if (!i.paid && i.due) parts.push(dueTag(itemDueDays(i), i.due));
+  if (!i.paid && i.due) parts.push(statusTag(dueStatus(i, groups)));
   if (i.note) parts.push(html`<span class="row-note">${i.note}</span>`);
   if (!parts.length) return '';
   return html`<span class="row-sub">${parts.map((p) => (typeof p === 'string' ? html`<span>${p}</span>` : p))}</span>`;
@@ -32,7 +32,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
     return html`<main class="screen" data-key="group-none"><div class="top">${BACK}</div><section class="card"><div class="empty">ไม่พบกลุ่มนี้</div></section></main>`;
   }
   const unpaid = list.filter((i) => !i.paid && !isZero(i));
-  const next = unpaid.map((i) => ({ due: effectiveDue(i, groups), days: itemDueDays(i, groups) })).filter((x) => x.due).sort((a, b) => a.days - b.days)[0];
+  const next = unpaid.map((i) => ({ due: payDue(i, groups), days: payDays(i, groups) })).filter((x) => x.due).sort((a, b) => a.days - b.days)[0];
   // ยอดใหญ่คือส่วนที่นับ ถ้าไม่นับทั้งกลุ่มให้แสดงยอดจริงของกลุ่ม
   const excluded = list.every((i) => isExcluded(i, groups));
   const main = excluded ? list : countedItems(list, groups);
@@ -53,12 +53,12 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
       ${uncounted > 0 ? soft(`${EXCLUDED_LABEL}อีก ${bahtShort(uncounted)}`) : ''}
       ${metaLine ? soft(metaLine) : ''}
       ${meta.isCard ? html`<div class="hero-foot soft"><span>ยอดเต็ม${ca.fullEst ? ' ~' : ''} ${bahtShort(ca.full)}</span><span class="${unpaid.length && minAbove(store.state, name, sum(list)) ? 'status soon' : ''}">ขั้นต่ำ${ca.minEst ? ' ~' : ''} ${bahtShort(ca.min)}</span></div>` : ''}
-      ${next && next.days <= 3 ? html`<span class="bubble">${dueTag(next.days, next.due)}</span>` : !meta.due ? html`<button type="button" class="bubble" data-action="edit-group" data-group="${name}">ตั้งวันครบกำหนด</button>` : ''}
+      ${next && next.days <= 3 ? html`<span class="bubble">${statusTag(dayStatus(unpaid.filter((i) => payDays(i, groups) === next.days), next.days, next.due, groups))}</span>` : !meta.due ? html`<button type="button" class="bubble" data-action="edit-group" data-group="${name}">ตั้งวันครบกำหนด</button>` : ''}
     </section>
     <section class="card" data-key="items">
       <h2 class="card-head">${list.length} รายการ<span>ปัดขวาจ่าย ปัดซ้ายลบ</span></h2>
       ${list.map((i) => swipeRow('i:' + i.id, i.paid || isZero(i) ? [] : [i.id], i.name, html`<div data-key="row" class="row ${i.paid ? 'is-paid' : ''} ${justPaid.has(i.id) ? 'just-paid' : ''} ${justAdded.has(i.id) ? 'just-paid is-new' : ''}">
-        <button type="button" class="row-mid" data-action="edit" data-id="${i.id}" aria-label="แก้ไข ${i.name}"><span class="row-name">${i.name}</span>${subLine(i, meta)}</button>
+        <button type="button" class="row-mid" data-action="edit" data-id="${i.id}" aria-label="แก้ไข ${i.name}"><span class="row-name">${i.name}</span>${subLine(i, meta, groups)}</button>
         <div class="row-amt">${bahtShort(i.amount)}</div>
         ${isZero(i) ? '' : payButton(i.paid ? [] : [i.id], [i.id], i.name, justPaid)}</div>`, i.id))}
     </section>

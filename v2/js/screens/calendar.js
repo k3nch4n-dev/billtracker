@@ -5,7 +5,7 @@ import { logoTile } from '../ui/logo.js';
 import { reducedMotion } from '../ui/morph.js';
 import { paper, spring } from '../ui/paper.js';
 import { bahtShort, sum } from '../logic/money.js';
-import { TH_MONTHS, TH_MONTHS_SHORT, dueText, isCarried } from '../logic/dates.js';
+import { TH_MONTHS, TH_MONTHS_SHORT, dayStatus, isCarried, isCharged } from '../logic/dates.js';
 import { calendar, monthGrid } from '../logic/calendar.js';
 import { isExcluded } from '../logic/totals.js';
 import { bigAmount, groupHref, payButton, swipeRow } from './common.js';
@@ -106,9 +106,8 @@ function cell(date, cal, shown, today, groups, sel) {
   const d = !out && cal.days.find((x) => x.date.toDateString() === date.toDateString());
   if (!d) return html`<div class="cal-day ${out ? 'is-out' : ''} ${isToday ? 'is-today' : ''}" data-key="${key}"><span>${n}</span></div>`;
   const names = [...new Set(d.rows.map((r) => r.group))];
-  const late = (d.offset < 0 && !d.paid) || d.carry;
-  return html`<button type="button" class="cal-day has-bill ${d.paid ? 'is-paid' : ''} ${late ? 'is-late' : ''} ${isToday ? 'is-today' : ''}" data-key="${key}" data-action="cal-day" data-day="${d.offset}"
-    aria-pressed="${sel === d.offset}" aria-label="${dm(d.date)} ${d.items.length} บิล ${d.paid ? 'จ่ายแล้ว' : late ? 'เลยกำหนด' : ''}">
+  return html`<button type="button" class="cal-day has-bill ${d.paid ? 'is-paid' : ''} ${d.late ? 'is-late' : ''} ${isToday ? 'is-today' : ''}" data-key="${key}" data-action="cal-day" data-day="${d.offset}"
+    aria-pressed="${sel === d.offset}" aria-label="${dm(d.date)} ${d.items.length} บิล ${d.paid ? 'จ่ายแล้ว' : d.late ? 'เลยกำหนด' : ''}">
     <span class="cal-tile ${n % 2 ? '' : 'tilt'}">${names[1] ? logoTile((groups[names[1]] || {}).logo, names[1], 'back') : ''}${logoTile((groups[names[0]] || {}).logo, names[0])}</span><span class="cal-num">${n}</span></button>`;
 }
 
@@ -117,7 +116,7 @@ function billRow(r, date, groups, justPaid, withDate = false) {
   const unpaid = r.items.filter((i) => !i.paid);
   const ids = unpaid.map((i) => i.id), paidIds = r.items.filter((i) => i.paid).map((i) => i.id);
   const name = one ? one.name : r.group;
-  const inner = html`<span class="row-name">${name}</span><span class="row-sub"><span>${[withDate ? dm(date) : '', one ? (withDate ? '' : r.group) : `${r.items.length} บิล`, unpaid.some((i) => isCarried(i, groups)) ? 'ค้าง' : '', r.excluded ? 'ไม่นับ' : ''].filter(Boolean).join(' · ')}</span></span>`;
+  const inner = html`<span class="row-name">${name}</span><span class="row-sub"><span>${[withDate ? dm(date) : '', one ? (withDate ? '' : r.group) : `${r.items.length} บิล`, unpaid.some((i) => isCarried(i, groups)) ? 'ค้าง' : unpaid.length && unpaid.every((i) => isCharged(i, groups)) ? 'ตัดบัตรแล้ว' : '', r.excluded ? 'ไม่นับ' : ''].filter(Boolean).join(' · ')}</span></span>`;
   const mid = one ? html`<button type="button" class="row-mid" data-action="edit" data-id="${one.id}" aria-label="แก้ไข ${name}">${inner}</button>`
     : html`<a class="row-mid" href="${groupHref(r.group)}">${inner}</a>`;
   const row = html`<div data-key="row" class="row ${ids.length ? '' : 'is-paid'} ${paidIds.some((id) => justPaid.has(id)) ? 'just-paid' : ''}">
@@ -140,7 +139,7 @@ export function calendarView({ items, groups }, now, justPaid) {
   const mine = inMonth.flatMap((d) => d.items).filter((i) => !i.paid && !isExcluded(i, groups));
   const due = sum(mine);
   const arrow = (step, label, off) => hx(html`<button type="button" class="cal-nav ${step < 0 ? 'prev' : ''}" data-action="cal-month" data-step="${step}" aria-label="${label}" ${off ? raw('disabled') : ''}>${raw(ICONS.next)}</button>`, { key: 'nav' + step });
-  const when = !day || day.paid ? null : day.carry ? { tone: 'late', text: 'มีบิลค้าง' } : dueText(day.offset);
+  const when = !day || day.paid ? null : day.carry ? { tone: 'late', text: 'มีบิลค้าง' } : day.offset < 0 && !day.late ? null : dayStatus(day.items.filter((i) => !i.paid), day.offset, null, groups, now);
   const list = none ? cal.undated.rows.map((r) => billRow(r, null, groups, justPaid)) : day ? day.rows.map((r) => billRow(r, day.date, groups, justPaid)) : '';
   const all = inMonth.flatMap((d) => d.rows.map((r) => ({ r, d, paid: r.items.every((i) => i.paid) })));
   const part = (paid) => all.filter((x) => x.paid === paid).map((x) => billRow(x.r, x.d.date, groups, justPaid, true));

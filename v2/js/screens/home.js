@@ -1,14 +1,14 @@
 import { html, raw } from '../ui/dom.js';
 import { ICONS } from '../ui/icons.js';
 import { baht, bahtShort, sum } from '../logic/money.js';
-import { monthLabel, roundMonth, effectiveDue, isCarried } from '../logic/dates.js';
+import { monthLabel, roundMonth, dueStatus, isCarried } from '../logic/dates.js';
 import { dueSoon, groupSummaries } from '../logic/priority.js';
 import { minAbove } from '../logic/card.js';
 import { countedItems, isExcluded, isZero, EXCLUDED_LABEL } from '../logic/totals.js';
 import { startOfDay } from '../logic/pay.js';
 import { hx } from '../ui/haptics.js';
 import { logoTile } from '../ui/logo.js';
-import { dueTag, groupHref, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
+import { dueTag, statusTag, groupHref, payButton, swipeRow, eyeButton, bigAmount } from './common.js';
 import { syncBanner, syncLine } from './settings.js';
 import { calendarView } from './calendar.js';
 
@@ -41,7 +41,7 @@ function soonRow(s, state, justPaid) {
   const min = isGroup && !s.paid ? minAbove(state, s.group, sum(s.items)) : 0;
   const sub = s.paid ? html`<span>จ่ายแล้ววันนี้</span>`
     : isGroup ? html`${dueTag(s.days, groups[s.group] && groups[s.group].due)}${min ? html`<span class="status soon">ขั้นต่ำ ${bahtShort(min)}</span>` : html`<span>${s.items.length} รายการ</span>`}`
-    : html`${isCarried(all[0], groups) ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : dueTag(s.days, effectiveDue(all[0], groups))}${isBundle ? html`<span>${all.length} รายการ</span>` : ''}`;
+    : html`${isCarried(all[0], groups) ? html`<span class="status late">ค้างจากเดือนก่อน</span>` : statusTag(dueStatus(all[0], groups))}${isBundle ? html`<span>${all.length} รายการ</span>` : ''}`;
   const amount = isGroup ? (s.paid ? sum(s.items) : s.amount) : isBundle ? s.amount : s.item.amount;
   const uncounted = isBundle && s.uncounted > 0 && s.uncounted < s.amount ? html`<span>ไม่นับ ${bahtShort(s.uncounted)}</span>` : isExcluded(all[0], groups) ? html`<span class="status off">${EXCLUDED_LABEL}</span>` : '';
   const fresh = paidIds.some((id) => justPaid.has(id));
