@@ -2,7 +2,7 @@
 // ไฟล์ของแอป: ลองโหลดจากเน็ตก่อน (ได้ของใหม่เสมอ) ถ้าไม่มีเน็ตค่อยใช้ของที่เก็บไว้
 // ฟอนต์: ใช้ของที่เก็บไว้ก่อน เพราะไม่ค่อยเปลี่ยน
 // ไม่เก็บอะไรที่คุยกับ GitHub API (ข้อมูลและ token)
-const CACHE = 'billtracker-v15';
+const CACHE = 'billtracker-v16';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'icons/brands/ktc.svg', 'icons/brands/aeon.svg', 'icons/brands/uob.svg',

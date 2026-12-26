@@ -1,5 +1,6 @@
 // ข้อมูลทั้งหมดของแอป เก็บใน localStorage ด้วยคีย์เดิมของเวอร์ชัน 1 ทุกตัว
 // หลัก: เพิ่มได้ ห้ามเปลี่ยนความหมายหรือลบคีย์เดิม
+import { fillDueMonth } from './logic/dates.js';
 
 export const KEYS = {
   items: 'passbook_items_v1',
@@ -64,6 +65,7 @@ export function createStore(storage) {
     finance,
     groups: deriveGroups(readJSON(storage, KEYS.groups, {}) || {}, finance),
   };
+  fillDueMonth(state);
   const listeners = new Set();
 
   function persist() {
@@ -109,6 +111,7 @@ export function createStore(storage) {
       } else if (hasFinance(state.finance)) needsPush = true;
       if (remote.groups) state.groups = deriveGroups(remote.groups, state.finance);
       else if (Object.keys(state.groups).length) needsPush = true;
+      fillDueMonth(state);
       persist();
       emit('remote');
       return needsPush;

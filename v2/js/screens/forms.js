@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { parseItemForm, addItem, updateItem, removeItem, restoreItem, groupNames, saveGroup, splitDue, groupDueMonth } from '../logic/items.js';
 import { KEYS } from '../store.js';
 import { calcInstallment, amountForTerm, PLAN_TYPES } from '../logic/installment.js';
-import { EXCLUDED_LABEL } from '../logic/totals.js';
+import { EXCLUDED_LABEL, countedItems } from '../logic/totals.js';
 import { cardAmounts } from '../logic/card.js';
 import { groupName, itemDueDate, dateKey } from '../logic/dates.js';
 import { bahtShort, sum } from '../logic/money.js';
@@ -220,15 +220,33 @@ export function openPayAll(ctx, name, onPay) {
   const unpaid = ctx.store.state.items.filter((i) => groupName(i) === name && !i.paid);
   if (!unpaid.length) return;
   const total = sum(unpaid);
+  const counted = sum(countedItems(unpaid, ctx.store.state.groups));
+  const mixed = counted > 0 && counted < total;
   const { sheet, close } = openSheet(html`
     <h2>จ่ายทั้งหมด</h2>
     <div class="amount ${total >= 1e6 ? 'is-long' : ''}">${money(total)}</div>
     <div class="kv"><span>กลุ่ม</span><b>${name}</b></div>
     <div class="kv"><span>จำนวน</span><b>${unpaid.length} บิล</b></div>
+    ${mixed ? html`<div class="kv"><span>นับในยอดรวม</span><b>${bahtShort(counted)}</b></div>
+    <div class="kv"><span>${EXCLUDED_LABEL}</span><b>${bahtShort(total - counted)}</b></div>` : ''}
     ${slideHtml('เลื่อนเพื่อจ่าย', `จ่ายทั้งหมด ${bahtShort(total)}`)}`, { label: 'จ่ายทั้งหมด', focus: '.sheet-close' });
   wireSlide(sheet.querySelector('[data-slide]'), {
     doneLabel: 'จ่ายแล้ว',
     onDone: () => setTimeout(() => { close(); onPay(unpaid.map((i) => i.id), name); }, 500),
+  });
+}
+
+/** บิลที่รวมเป็นแถวเดียวบนหน้าหลัก แตะเพื่อแก้ทีละบิล */
+export function openBundle(ctx, name, ids) {
+  const items = ctx.store.state.items.filter((i) => ids.includes(i.id));
+  const { sheet, close } = openSheet(html`
+    <h2>${name}</h2>
+    <div>${items.map((i) => html`<button type="button" class="kv" data-id="${i.id}"><span>${i.name}<small>${groupName(i)}</small></span><b>${bahtShort(i.amount)}${raw(ICONS.next)}</b></button>`)}</div>`, { label: name, focus: '.sheet-close' });
+  sheet.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-id]');
+    if (!b) return;
+    close();
+    setTimeout(() => openItemForm(ctx, { item: items.find((i) => i.id === b.dataset.id) }), 260);
   });
 }
 
