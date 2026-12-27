@@ -17,7 +17,7 @@ import { countedItems, isZero, EXCLUDED_LABEL } from './logic/totals.js';
 import { monthLabel, roundMonth } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
 import { openItemForm, openGroupForm, openPayAll, openBundle } from './screens/forms.js';
-import { openSyncForm, openShareSync, takeSetupFromUrl, applySetupFromLink, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openMonth } from './screens/more-forms.js';
+import { openSyncForm, openShareSync, takeSetupFromUrl, applySetupFromLink, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openPayoffForm, openDebtForm, openMonth } from './screens/more-forms.js';
 import { money } from './screens/common.js';
 import * as home from './screens/home.js';
 import { pickDay, turnMonth, enableTurn, onWideChange } from './screens/calendar.js';
@@ -167,6 +167,8 @@ document.addEventListener('click', async (e) => {
   if (a === 'backup-copy') copyBackup(formCtx);
   if (a === 'restore') openRestoreForm(formCtx);
   if (a === 'edit-finance') openFinanceForm(formCtx);
+  if (a === 'edit-payoff') openPayoffForm(formCtx);
+  if (a === 'edit-debt') openDebtForm(formCtx, el.dataset.id);
   if (a === 'open-month') openMonth(formCtx, Number(el.dataset.index));
   if (a === 'toggle-amounts') {
     setMasked(!isMasked());

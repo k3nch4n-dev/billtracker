@@ -132,5 +132,5 @@ export function createStore(storage) {
 
 export function hasFinance(f) {
   if (!f) return false;
-  return !!(Number(f.cash) || Number(f.buffer) || Number(f.income) || Object.keys(f.cards || {}).length);
+  return !!(Number(f.cash) || Number(f.buffer) || Number(f.income) || (f.debts || []).length || Object.keys(f.cards || {}).length);
 }
