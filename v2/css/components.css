@@ -208,6 +208,8 @@ button.kv:active { background: var(--fill); }
 .meter i.ok { background: var(--paid); } .meter i.high { background: var(--late); }
 .meter u { position: absolute; top: 0; bottom: 0; left: 40%; width: 2px; background: var(--ink); }
 .figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-4) 0 0; }
+.figs.in-card { margin: var(--space-3) 0; padding: var(--space-3) var(--space-5) 0; }
+.btnrow.in-card { padding: 0 var(--space-5) var(--space-2); }
 .figs dt { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--ink-soft); }
 .figs dd { margin: 0; font-weight: 600; }
 

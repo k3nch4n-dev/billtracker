@@ -3,6 +3,8 @@ import { html } from '../ui/dom.js';
 import { openSheet, ask } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { setCash } from '../logic/pay.js';
+import { parseDebtForm, currentBalance } from '../logic/payoff.js';
+import { newId } from '../logic/items.js';
 import { baht, sum } from '../logic/money.js';
 import { EXCLUDED_LABEL } from '../logic/totals.js';
 import { makeBackup, parseBackup, describeBackup, backupFileName } from '../logic/backup.js';
@@ -202,6 +204,71 @@ export function openFinanceForm(ctx) {
     store.update((st) => { setCash(st, out.cash); Object.assign(st.finance, out); });
     close();
     toast('บันทึกตัวเลขการเงินแล้ว');
+  });
+}
+
+/* ---------- แผนปิดหนี้ ---------- */
+export function openPayoffForm(ctx) {
+  const { store } = ctx;
+  const f = store.state.finance;
+  const { sheet, close } = openSheet(html`
+    <form class="form" novalidate>
+      <h2>แผนปิดหนี้</h2>
+      ${field('living', 'ค่ากินใช้ต่อเดือน (บาท)', html`<input id="f-living" name="living" inputmode="decimal" autocomplete="off" value="${f.living || ''}">`, 'เฉพาะที่ไม่ได้อยู่ในบิล')}
+      ${field('extra', 'โปะเพิ่มต่อเดือน (บาท)', html`<input id="f-extra" name="extra" inputmode="decimal" autocomplete="off" value="${f.extra || ''}">`)}
+      <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>
+    </form>`, { label: 'แผนปิดหนี้' });
+  const form = sheet.querySelector('form');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = readForm(form);
+    const errors = {}, out = {};
+    for (const k of ['living', 'extra']) {
+      const n = Number(String(v[k]).replace(/,/g, '').trim() || 0);
+      if (!(n >= 0)) errors[k] = 'ใส่เป็นตัวเลข'; else out[k] = n;
+    }
+    if (Object.keys(errors).length) { showErrors(form, errors, { living: 'เฉพาะที่ไม่ได้อยู่ในบิล' }); return; }
+    store.update((st) => { Object.assign(st.finance, out); });
+    close();
+    toast('บันทึกแผนปิดหนี้แล้ว');
+  });
+}
+
+export function openDebtForm(ctx, id) {
+  const { store } = ctx;
+  const debts = () => store.state.finance.debts || [];
+  const cur = debts().find((d) => d.id === id);
+  const title = cur ? 'แก้ไขหนี้' : 'เพิ่มหนี้';
+  const input = (name, value) => html`<input id="f-${name}" name="${name}" inputmode="decimal" autocomplete="off" value="${value ?? ''}">`;
+  const hints = { rate: 'ดูได้จากใบแจ้งยอด' };
+  const { sheet, close } = openSheet(html`
+    <form class="form" novalidate>
+      <h2>${title}</h2>
+      ${field('name', 'ชื่อ', html`<input id="f-name" name="name" autocomplete="off" value="${cur ? cur.name : ''}">`)}
+      ${field('balance', 'เงินต้นที่เหลือ (บาท)', input('balance', cur && currentBalance(cur)))}
+      ${field('rate', 'ดอกเบี้ย (% ต่อปี)', input('rate', cur && cur.rate), hints.rate)}
+      ${field('min', 'จ่ายต่อเดือน (บาท)', input('min', cur && cur.min))}
+      ${cur ? html`<button type="button" class="btn ghost-danger" data-delete>ลบหนี้นี้</button>` : ''}
+      <div class="btnrow"><button type="submit" class="btn primary">บันทึก</button></div>
+    </form>`, { label: title });
+  const form = sheet.querySelector('form');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { data, errors } = parseDebtForm(readForm(form));
+    if (errors) { showErrors(form, errors, hints); return; }
+    store.update((st) => {
+      st.finance.debts = cur ? debts().map((d) => (d.id === id ? { ...d, ...data } : d)) : [...debts(), { id: newId(Date.now(), debts()), ...data }];
+    });
+    close();
+    toast(`บันทึก "${data.name}" แล้ว`);
+  });
+  const del = form.querySelector('[data-delete]');
+  if (del) del.addEventListener('click', () => {
+    const index = debts().findIndex((d) => d.id === id);
+    const removed = debts()[index];
+    store.update((st) => { st.finance.debts = debts().filter((d) => d.id !== id); });
+    close();
+    toast(`ลบ "${cur.name}" แล้ว`, { action: 'เลิกทำ', duration: 6000, onAction: () => store.update((st) => { st.finance.debts = [...debts().slice(0, index), removed, ...debts().slice(index)]; }) });
   });
 }
 
