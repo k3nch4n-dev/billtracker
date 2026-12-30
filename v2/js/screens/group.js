@@ -54,6 +54,7 @@ export function render({ store, justPaid = new Set(), justAdded = new Set() }, n
       ${metaLine ? soft(metaLine) : ''}
       ${meta.isCard ? html`<div class="hero-foot soft"><span>ยอดเต็ม${ca.fullEst ? ' ~' : ''} ${bahtShort(ca.full)}</span><span class="${unpaid.length && minAbove(store.state, name, sum(list)) ? 'status soon' : ''}">ขั้นต่ำ${ca.minEst ? ' ~' : ''} ${bahtShort(ca.min)}</span></div>` : ''}
       ${next && next.days <= 3 ? html`<span class="bubble">${statusTag(dayStatus(unpaid.filter((i) => payDays(i, groups) === next.days), next.days, next.due, groups))}</span>` : !meta.due ? html`<button type="button" class="bubble" data-action="edit-group" data-group="${name}">ตั้งวันครบกำหนด</button>` : ''}
+      ${meta.excluded ? html`<button type="button" class="bubble" data-action="summary-image" data-group="${name}">${raw(ICONS.image)}เซฟรูปสรุป</button>` : ''}
     </section>
     <section class="card" data-key="items">
       <h2 class="card-head">${list.length} รายการ<span>ปัดขวาจ่าย ปัดซ้ายลบ</span></h2>

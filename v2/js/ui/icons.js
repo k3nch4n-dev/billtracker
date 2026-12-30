@@ -12,5 +12,6 @@ export const ICONS = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  image: svg('<path d="M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17"/><circle cx="15.5" cy="9" r="1.3"/>'),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
 };
