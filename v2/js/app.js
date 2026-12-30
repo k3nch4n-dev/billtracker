@@ -18,6 +18,7 @@ import { monthLabel, roundMonth } from './logic/dates.js';
 import { baht, sum, setMasked, isMasked } from './logic/money.js';
 import { openItemForm, openGroupForm, openPayAll, openBundle } from './screens/forms.js';
 import { openSyncForm, openShareSync, takeSetupFromUrl, applySetupFromLink, saveBackupFile, copyBackup, openRestoreForm, openFinanceForm, openPayoffForm, openDebtForm, openMonth } from './screens/more-forms.js';
+import { openSummaryImage } from './screens/summary.js';
 import { money } from './screens/common.js';
 import * as home from './screens/home.js';
 import { pickDay, turnMonth, enableTurn, onWideChange } from './screens/calendar.js';
@@ -161,6 +162,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'edit') { const item = store.state.items.find((i) => i.id === el.dataset.id); if (item) openItemForm(formCtx, { item }); }
   if (a === 'bundle') openBundle(formCtx, el.dataset.name, el.dataset.ids.split(','));
   if (a === 'edit-group') openGroupForm(formCtx, el.dataset.group, (newName) => { if (location.hash.startsWith('#/group/')) location.hash = '#/group/' + encodeURIComponent(newName); });
+  if (a === 'summary-image') openSummaryImage(formCtx, el.dataset.group);
   if (a === 'sync-setup') openSyncForm(formCtx);
   if (a === 'sync-share') openShareSync(formCtx);
   if (a === 'backup-file') saveBackupFile(formCtx);

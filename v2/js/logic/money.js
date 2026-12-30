@@ -7,10 +7,15 @@ export function setMasked(v) { masked = !!v; }
 export function isMasked() { return masked; }
 
 export function baht(n, { decimals = 2 } = {}) {
-  if (masked) return MASK;
-  const v = Number(n) || 0;
-  return '฿' + v.toLocaleString('th-TH', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return masked ? MASK : format(n, decimals);
 }
+
+function format(n, decimals) {
+  return '฿' + (Number(n) || 0).toLocaleString('th-TH', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+/** ยอดจริงแม้ซ่อนยอดอยู่ ใช้เฉพาะรูปสรุปที่ผู้ใช้ตั้งใจส่งให้คนอื่น */
+export const realBaht = (n) => format(n, Number.isInteger(Number(n) || 0) ? 0 : 2);
 
 /** แสดงสตางค์เฉพาะเมื่อมีเศษ ใช้ในแถวที่ที่แคบ */
 export function bahtShort(n) {

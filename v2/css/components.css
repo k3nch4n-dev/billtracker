@@ -66,6 +66,8 @@
 .bubble { display: inline-flex; align-items: center; min-height: 40px; margin-top: var(--space-4); padding: 0 18px; border: 0; border-radius: var(--radius-pill); background: var(--card);
   box-shadow: var(--shadow-float); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--primary); }
 button.bubble { min-height: var(--tap); cursor: pointer; }
+.bubble svg { width: 20px; height: 20px; margin-right: var(--space-2); }
+.bubble + .bubble { margin-top: var(--space-3); }
 .bubble.is-full { color: var(--paid); }
 .hero-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-4); margin-top: var(--space-3); align-items: baseline; }
 .syncline { display: flex; align-items: center; gap: 6px; }
@@ -251,6 +253,10 @@ button.kv:active { background: var(--fill); }
   .sheet { transform: none; opacity: 0; } .sheet.open { opacity: 1; }
   @media (min-width: 960px) { .sheet { transform: translateY(-50%); } }
 }
+
+/* รูปสรุปบิล: แตะค้างที่รูปเพื่อบันทึกได้ */
+.sheet .summary-img { display: block; width: 100%; height: auto; border-radius: var(--radius-field); -webkit-touch-callout: default; }
+.sheet .btnrow.is-stuck { position: sticky; bottom: calc(-1 * var(--pb)); margin-bottom: calc(-1 * var(--pb)); padding: var(--space-3) 0 var(--pb); background: var(--card); }
 
 /* ---------- toast ---------- */
 .toast {

@@ -14,6 +14,7 @@ https://k3nch4n-dev.github.io/billtracker/
 - กลุ่มที่เป็นบัตรเครดิต: วันของบิลคือวันตัดบัตร พ้นวันนั้นขึ้นว่า "ตัดบัตรแล้ว" และไปรวมจ่ายในวันครบกำหนดของกลุ่ม (ดู `payDays` ใน `v2/js/logic/dates.js`)
 
 - ลำดับปิดหนี้ในหน้าการเงิน: `v2/js/logic/payoff.js` ข้อมูลอยู่ที่ `finance.debts` `finance.extra` (โปะเพิ่ม) `finance.living` (ค่ากินใช้) ยอดลดเองทุกเดือนตามค่างวด
+- รูปสรุปบิลของกลุ่มที่ไม่นับในยอดรวม (ปุ่ม "เซฟรูปสรุป"): ข้อมูลดู `v2/js/logic/summary.js` วาดด้วย canvas ใน `v2/js/ui/summary-image.js`
 - หน้าตาตาม design system "BillTracker" ค่าสี ฟอนต์ ระยะ อยู่ที่ `v2/css/tokens.css`
 - หน้าหลักสลับ รายการ/ปฏิทิน: วันของบิลดู `v2/js/logic/calendar.js` หน้าตาดู `v2/js/screens/calendar.js` กระดาษพลิกดู `v2/js/ui/paper.js`
 - การสั่นบน iPhone ใช้สวิตช์โปร่งใส: ปุ่มกดดู `v2/js/ui/haptics.js` เลื่อนเพื่อจ่ายดู `v2/js/ui/slide.js`
